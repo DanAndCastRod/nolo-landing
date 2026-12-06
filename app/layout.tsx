@@ -1,48 +1,72 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
-  Montserrat,
-  Oswald,
-  Playfair_Display,
-  Rock_Salt,
-  Uncial_Antiqua,
+  Archivo,
+  Cinzel,
+  Permanent_Marker,
+  Sedgwick_Ave,
+  Special_Elite,
 } from "next/font/google";
 import "./globals.css";
+import "./nolo-v6.css";
 
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
+const permanentMarker = Permanent_Marker({
+  variable: "--font-permanent-marker",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
+  weight: "400",
 });
 
-const oswald = Oswald({
-  variable: "--font-oswald",
+const cinzel = Cinzel({
+  variable: "--font-cinzel",
   subsets: ["latin"],
-  weight: ["200", "400", "700"],
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
   weight: ["400", "700"],
 });
 
-const uncial = Uncial_Antiqua({
-  variable: "--font-uncial",
+const specialElite = Special_Elite({
+  variable: "--font-special-elite",
   subsets: ["latin"],
   weight: "400",
 });
 
-const rockSalt = Rock_Salt({
-  variable: "--font-rock-salt",
+const sedgwick = Sedgwick_Ave({
+  variable: "--font-sedgwick",
   subsets: ["latin"],
   weight: "400",
 });
+
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const SITE_URL = "https://nolo.releven.cc";
 
 export const metadata: Metadata = {
-  title: "NOLO CHAVES | Fábrica de Sonidos",
+  metadataBase: new URL(SITE_URL),
+  title: "NOLO CHAVES | El Ciclo del Fuego · Pereira",
   description:
-    "Nolo Chaves. Folk Alternativo desde Pereira, Colombia. El Ciclo del Fuego: Fogata, Corcel, Phoenix. Vive el ritual de la fogata en una experiencia 3D interactiva.",
+    "Nolo Chaves. Folk Rock Alternativo desde Pereira, Colombia. El Ciclo del Fuego: Fogata, Corcel y Phoenix. Experiencias rituales en 3D y sistema visual KVS V01.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "es_CO",
+    url: "/",
+    siteName: "Nolo Chaves",
+    title: "NOLO CHAVES · El Ciclo del Fuego",
+    description: "Folk Rock Alternativo desde Pereira, Colombia. Fogata, Corcel y Phoenix.",
+    images: [{ url: "/assets/vulpes_portada.webp", width: 640, height: 640, alt: "Vulpes (Aguará Guazú) — Nolo Chaves" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NOLO CHAVES · El Ciclo del Fuego",
+    description: "Grito de madera y fuego desde Pereira, Colombia.",
+    images: ["/assets/vulpes_portada.webp"],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#090A07",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -51,12 +75,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="scroll-smooth">
-      <body
-        className={`${montserrat.variable} ${oswald.variable} ${playfair.variable} ${uncial.variable} ${rockSalt.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html
+      lang="es"
+      className={`${permanentMarker.variable} ${cinzel.variable} ${specialElite.variable} ${sedgwick.variable} ${archivo.variable}`}
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){var c=document.documentElement.classList;c.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)c.add('mov')})()",
+          }}
+        />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }
