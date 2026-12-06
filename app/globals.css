@@ -1,103 +1,37 @@
 @import "tailwindcss";
 
 :root {
-  /* Sistema de diseño NOLO CHAVES */
-  --color-void: #0a0a0a;
-  --color-ash: #2e2e2e;
-  --color-light: #f0f0f0;
-  --color-fogata: #ff6b35;
-  --color-corcel: #1e3a8a;
-  --color-phoenix: #fbbf24;
+  /* Sistema de diseno KVS V01 vigente — NOLO CHAVES */
+  --color-void: #090a07;
+  --color-surface: #1d221b;
+  --color-oxide: #cb5914;
+  --color-earth: #5c2a0c;
+  --color-fire: #ef640e;
+  --color-ivory: #f3e1c2;
+  --color-olive: #393b2d;
+  --color-badge: #8b320a;
+  --color-cold: #22b8cf;
+  --color-phoenix: #f59e0b;
 }
 
 @theme inline {
   --color-nolo-void: var(--color-void);
-  --color-nolo-ash: var(--color-ash);
-  --color-nolo-light: var(--color-light);
-  --color-nolo-fogata: var(--color-fogata);
-  --color-nolo-corcel: var(--color-corcel);
+  --color-nolo-ash: var(--color-surface);
+  --color-nolo-light: var(--color-ivory);
+  --color-nolo-fogata: var(--color-fire);
+  --color-nolo-oxide: var(--color-oxide);
+  --color-nolo-corcel: var(--color-cold);
   --color-nolo-phoenix: var(--color-phoenix);
+  --color-nolo-olive: var(--color-olive);
 
-  --font-sans: var(--font-montserrat);
-  --font-display: var(--font-uncial);
-  --font-subtitle: var(--font-playfair);
-  --font-label: var(--font-oswald);
-  --font-hand: var(--font-rock-salt);
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-permanent-marker), Impact, sans-serif;
+  --font-subtitle: var(--font-cinzel), Georgia, serif;
+  --font-label: var(--font-special-elite), "Courier New", monospace;
+  --font-hand: var(--font-sedgwick), cursive;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background: var(--color-void);
-  color: var(--color-light);
-  font-family: var(--font-montserrat), sans-serif;
-  overflow-x: hidden;
-}
-
-::selection {
-  background-color: var(--color-fogata);
-  color: var(--color-void);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-void);
-}
-
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 3px;
-}
-
-/* Grano análogo sobre toda la página */
-.bg-noise {
-  background-image: url('data:image/svg+xml,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.1"/%3E%3C/svg%3E');
-}
-
-/* Ondas de la Fábrica de Sonidos */
-@keyframes wave {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-wave-slow {
-  animation: wave 15s linear infinite;
-}
-
-.animate-wave-fast {
-  animation: wave 10s linear infinite reverse;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.8s ease-out forwards;
-}
-
-.animate-fade-in-delayed {
-  opacity: 0;
-  animation: fadeIn 0.8s ease-out 0.5s forwards;
-}
-
-/* Ecualizador de la pista en reproducción */
+/* Ecualizador de pista activa en TrilogyCuts */
 @keyframes eq {
   0%, 100% {
     transform: scaleY(0.25);
