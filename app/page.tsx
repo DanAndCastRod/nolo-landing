@@ -82,7 +82,7 @@ export default function Home() {
                 decoding="async"
               />
               <p className="c-rubric">
-                FOLK ROCK ALTERNATIVO · PEREIRA, CORDILLERA CENTRAL · KVS V01
+                FOLK ROCK ALTERNATIVO · PEREIRA, CORDILLERA CENTRAL
               </p>
               <p className="c-hero__verse">
                 &ldquo;Si arde, es porque estás vivo.&rdquo;
@@ -148,8 +148,8 @@ export default function Home() {
                   <dd>Madera acústica &amp; Electricidad</dd>
                 </div>
                 <div>
-                  <dt>Sistema Visual</dt>
-                  <dd>KVS V01 · Base oscura + brasa</dd>
+                  <dt>Universo Visual</dt>
+                  <dd>Códice de Brasa · Trilogía del Fuego</dd>
                 </div>
               </dl>
             </div>
@@ -176,17 +176,17 @@ export default function Home() {
         {/* Bestiario y Prensa sobre Pergamino Marfil (#F3E1C2) */}
         <section className="c-bestiary" id="bestiario" data-chapter="3" data-paper="1" aria-labelledby="bestiario-t">
           <div id="prensa" className="c-wrap c-bestiary__grid">
-            <aside className="c-totem" aria-label="Lámina central Vulpes del Bestiario KVS V01">
+            <aside className="c-totem" aria-label="Lámina central Vulpes del Bestiario">
               <img
                 src="/assets/vulpes_portada.webp"
                 width={640}
                 height={640}
                 alt="Arte principal Vulpes (Aguará Guazú) envuelto en llamas sobre fondo verde bosque"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
               />
               <div className="c-totem__meta">
-                <p className="c-rubric">TÓTEM CENTRAL · KVS V01</p>
+                <p className="c-rubric">TÓTEM CENTRAL · EL GUARDIÁN</p>
                 <h3>Vulpes (Aguará Guazú)</h3>
                 <p>
                   Custodio del tránsito entre el refugio nocturno y el fuego abierto. Pieza matriz de identidad y lenguaje místico de Nolo Chaves.
@@ -343,7 +343,7 @@ export default function Home() {
                 <a href="https://instagram.com/nolochaves" target="_blank" rel="noreferrer">
                   Instagram @nolochaves
                 </a>
-                <a href="#bestiario">Press Kit KVS V01</a>
+                <a href="#bestiario">Press Kit Oficial</a>
               </div>
               <div>
                 <h3>Rituales 3D</h3>
@@ -355,7 +355,7 @@ export default function Home() {
           </div>
 
           <div className="c-footer__base">
-            <span>NOLO CHAVES · PEREIRA, CORDILLERA CENTRAL · KVS V01</span>
+            <span>NOLO CHAVES · PEREIRA, CORDILLERA CENTRAL</span>
             <span>
               <a href="https://releven.cc" target="_blank" rel="noreferrer">
                 Casa de Releven

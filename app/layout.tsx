@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "NOLO CHAVES | Códice del Ciclo del Fuego · Pereira",
   description:
-    "Nolo Chaves. Folk Rock Alternativo desde Pereira, Colombia. Códice del Ciclo del Fuego: Fogata, Corcel y Phoenix. Altares interactivos en 3D y sistema visual KVS V01.",
+    "Nolo Chaves. Folk Rock Alternativo desde Pereira, Colombia. Códice del Ciclo del Fuego: Fogata, Corcel y Phoenix. Altares interactivos en 3D y universo visual Códice de Brasa.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",

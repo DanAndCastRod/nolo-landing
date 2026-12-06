@@ -167,7 +167,7 @@ export default function FireCycleSection() {
                     loading="eager"
                     decoding="async"
                   />
-                  <figcaption>LÁMINA KVS V01 · ACTO {index + 1}</figcaption>
+                  <figcaption>GRABADO ORIGINAL · ACTO {index + 1}</figcaption>
                 </figure>
                 <div className="c-folio__prose">
                   <p className="c-hand-quote">{ch.quote}</p>
