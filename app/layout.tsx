@@ -7,7 +7,7 @@ import {
   Special_Elite,
 } from "next/font/google";
 import "./globals.css";
-import "./nolo-v6.css";
+import "./codice.css";
 
 const permanentMarker = Permanent_Marker({
   variable: "--font-permanent-marker",
@@ -43,23 +43,23 @@ const SITE_URL = "https://nolo.releven.cc";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "NOLO CHAVES | El Ciclo del Fuego · Pereira",
+  title: "NOLO CHAVES | Códice del Ciclo del Fuego · Pereira",
   description:
-    "Nolo Chaves. Folk Rock Alternativo desde Pereira, Colombia. El Ciclo del Fuego: Fogata, Corcel y Phoenix. Experiencias rituales en 3D y sistema visual KVS V01.",
+    "Nolo Chaves. Folk Rock Alternativo desde Pereira, Colombia. Códice del Ciclo del Fuego: Fogata, Corcel y Phoenix. Altares interactivos en 3D y sistema visual KVS V01.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "es_CO",
     url: "/",
     siteName: "Nolo Chaves",
-    title: "NOLO CHAVES · El Ciclo del Fuego",
+    title: "NOLO CHAVES · Códice del Ciclo del Fuego",
     description: "Folk Rock Alternativo desde Pereira, Colombia. Fogata, Corcel y Phoenix.",
     images: [{ url: "/assets/vulpes_portada.webp", width: 640, height: 640, alt: "Vulpes (Aguará Guazú) — Nolo Chaves" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "NOLO CHAVES · El Ciclo del Fuego",
-    description: "Grito de madera y fuego desde Pereira, Colombia.",
+    description: "Códice de brasa y fuego desde Pereira, Colombia.",
     images: ["/assets/vulpes_portada.webp"],
   },
 };

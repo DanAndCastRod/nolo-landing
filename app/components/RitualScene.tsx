@@ -860,6 +860,8 @@ export default function RitualScene({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       composer?.setSize(w, h);
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
     });
     resizeObserver.observe(container);
 

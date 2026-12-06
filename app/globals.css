@@ -30,18 +30,3 @@
   --font-label: var(--font-special-elite), "Courier New", monospace;
   --font-hand: var(--font-sedgwick), cursive;
 }
-
-/* Ecualizador de pista activa en TrilogyCuts */
-@keyframes eq {
-  0%, 100% {
-    transform: scaleY(0.25);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.eq-bar {
-  animation: eq 0.7s ease-in-out infinite;
-  transform-origin: bottom;
-}
