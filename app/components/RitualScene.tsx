@@ -7,6 +7,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /**
  * Escenas rituales de los álbumes II y III:
@@ -370,6 +371,8 @@ export default function RitualScene({
 
     // ---------- CORCEL: anatomía y galope ----------
     const horse = new THREE.Group();
+    const proceduralHorseBody = new THREE.Group();
+    horse.add(proceduralHorseBody);
     // Piernas: [pivote superior, pivote inferior (rodilla/corvejón)]
     const legs: { upper: THREE.Group; lower: THREE.Group; phase: number; front: boolean }[] =
       [];
@@ -428,15 +431,15 @@ export default function RitualScene({
       );
       barrel.rotation.z = Math.PI / 2;
       barrel.position.y = 1.14;
-      horse.add(barrel);
+      proceduralHorseBody.add(barrel);
       const chest = new THREE.Mesh(track(new THREE.SphereGeometry(0.32, 12, 12)), coat);
       chest.scale.set(1, 0.95, 0.85);
       chest.position.set(0.5, 1.16, 0);
-      horse.add(chest);
+      proceduralHorseBody.add(chest);
       const hind = new THREE.Mesh(track(new THREE.SphereGeometry(0.34, 12, 12)), coat);
       hind.scale.set(1.05, 1, 0.85);
       hind.position.set(-0.46, 1.2, 0);
-      horse.add(hind);
+      proceduralHorseBody.add(hind);
 
       // Cuello curvo (tubo sobre una curva)
       const neckCurve = new THREE.CatmullRomCurve3([
@@ -448,7 +451,7 @@ export default function RitualScene({
         track(new THREE.TubeGeometry(neckCurve, 8, 0.13, 8)),
         coat
       );
-      horse.add(neck);
+      proceduralHorseBody.add(neck);
 
       // Cabeza articulada
       headGroup.position.set(0.97, 1.92, 0);
@@ -469,7 +472,7 @@ export default function RitualScene({
         ear.rotation.x = side * 0.25;
         headGroup.add(ear);
       }
-      horse.add(headGroup);
+      proceduralHorseBody.add(headGroup);
 
       // Patas articuladas: muslo + caña con rodilla/corvejón + casco
       const upperGeo = track(new THREE.CapsuleGeometry(0.05, 0.34, 4, 8));
@@ -495,7 +498,7 @@ export default function RitualScene({
         hoof.position.y = -0.36;
         lower.add(hoof);
         upper.add(lower);
-        horse.add(upper);
+        proceduralHorseBody.add(upper);
         legs.push({ upper, lower, phase: spec.phase, front: spec.front });
       }
 
@@ -505,7 +508,7 @@ export default function RitualScene({
         new THREE.Vector3(-0.85, 1.1, 0),
         new THREE.Vector3(-0.98, 0.85, 0),
       ]);
-      horse.add(
+      proceduralHorseBody.add(
         new THREE.Mesh(track(new THREE.TubeGeometry(tailCurve, 6, 0.045, 6)), coat)
       );
 
@@ -544,6 +547,8 @@ export default function RitualScene({
 
     // ---------- PHOENIX: ave hecha de fuego ----------
     const bird = new THREE.Group();
+    const proceduralBirdBody = new THREE.Group();
+    bird.add(proceduralBirdBody);
     const wingFlaps: THREE.Group[] = [];
     const tailFeathers: THREE.Mesh[] = [];
     let birdLight: THREE.PointLight | null = null;
@@ -635,7 +640,7 @@ export default function RitualScene({
       for (const rotY of [0, Math.PI / 2]) {
         const b = new THREE.Mesh(bodyGeo, bodyMat);
         b.rotation.y = rotY;
-        bird.add(b);
+        proceduralBirdBody.add(b);
       }
 
       // Alas horizontales que baten
@@ -650,7 +655,7 @@ export default function RitualScene({
         yaw.add(mesh);
         flap.add(yaw);
         flap.position.set(-0.1, 0.12, 0);
-        bird.add(flap);
+        proceduralBirdBody.add(flap);
         wingFlaps.push(flap);
       }
 
@@ -662,7 +667,7 @@ export default function RitualScene({
         feather.position.set(-0.75, -0.05, 0);
         feather.rotation.y = (i - 1) * 0.3;
         feather.rotation.z = -0.12 - i * 0.05;
-        bird.add(feather);
+        proceduralBirdBody.add(feather);
         tailFeathers.push(feather);
       }
 
@@ -735,6 +740,83 @@ export default function RitualScene({
       emberGeoRef = emberGeo;
     }
 
+    // ---------- Carga opcional de modelos Meshy GLB desde /models/manifest.json ----------
+    let disposed = false;
+    let gltfMixer: THREE.AnimationMixer | null = null;
+    const abortController = new AbortController();
+
+    (async () => {
+      try {
+        const res = await fetch("/models/manifest.json", {
+          signal: abortController.signal,
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const manifest = (await res.json()) as Record<string, string | null>;
+        const modelUrl = manifest?.[variant];
+        if (!modelUrl || disposed) return;
+
+        const loader = new GLTFLoader();
+        loader.load(
+          modelUrl,
+          (gltf) => {
+            if (disposed) return;
+            const root = gltf.scene;
+            root.traverse((child) => {
+              if (child instanceof THREE.Mesh) {
+                if (child.geometry) track(child.geometry);
+                if (Array.isArray(child.material)) {
+                  child.material.forEach((m) => track(m));
+                } else if (child.material) {
+                  track(child.material);
+                }
+              }
+            });
+            const box = new THREE.Box3().setFromObject(root);
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+
+            const targetSize = isCorcel ? 2.45 : 3.0;
+            const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+            const scale = targetSize / maxDim;
+            root.scale.multiplyScalar(scale);
+
+            if (isCorcel) {
+              root.position.set(
+                -center.x * scale,
+                -box.min.y * scale,
+                -center.z * scale
+              );
+              // Alinea frente +X si el modelo exportado mira hacia +Z
+              root.rotation.y = Math.PI / 2;
+              proceduralHorseBody.visible = false;
+              horse.add(root);
+            } else {
+              root.position.set(
+                -center.x * scale,
+                -center.y * scale,
+                -center.z * scale
+              );
+              root.rotation.y = Math.PI / 2;
+              proceduralBirdBody.visible = false;
+              bird.add(root);
+            }
+
+            if (gltf.animations && gltf.animations.length > 0) {
+              gltfMixer = new THREE.AnimationMixer(root);
+              gltfMixer.clipAction(gltf.animations[0]).play();
+            }
+          },
+          undefined,
+          () => {}
+        );
+      } catch {
+        // Mantiene geometria procedural en ausencia de manifest o cancelacion
+      }
+    })();
+
     // ---------- Bucle ----------
     const clock = new THREE.Clock();
     let raf = 0;
@@ -747,6 +829,7 @@ export default function RitualScene({
       const t = clock.elapsedTime;
       controls.update();
       fireUniforms.uTime.value = t;
+      gltfMixer?.update(dt);
 
       if (isCorcel) {
         // Galope en círculo con fase de suspensión
@@ -755,16 +838,15 @@ export default function RitualScene({
         const bounce = Math.abs(Math.sin(stride * 0.5)) * 0.2;
         horse.position.set(Math.cos(a) * 6.5, bounce, Math.sin(a) * 6.5);
         horse.rotation.y = -a + Math.PI / 2;
-        // Cabeceo del cuerpo y del cuello al ritmo de la zancada
         horse.rotation.z = Math.sin(stride * 0.5) * 0.055;
-        headGroup.rotation.z = Math.sin(stride * 0.5 + Math.PI) * 0.14;
-        for (const leg of legs) {
-          const ph = stride * 0.5 + leg.phase;
-          // Muslo: barrido adelante-atrás
-          leg.upper.rotation.z = Math.sin(ph) * (leg.front ? 0.7 : 0.8);
-          // Caña: se pliega en la fase de recuperación
-          const fold = Math.max(0, Math.sin(ph - 1.1));
-          leg.lower.rotation.z = leg.front ? -fold * 1.15 : fold * 0.9 - 0.15;
+        if (proceduralHorseBody.visible) {
+          headGroup.rotation.z = Math.sin(stride * 0.5 + Math.PI) * 0.14;
+          for (const leg of legs) {
+            const ph = stride * 0.5 + leg.phase;
+            leg.upper.rotation.z = Math.sin(ph) * (leg.front ? 0.7 : 0.8);
+            const fold = Math.max(0, Math.sin(ph - 1.1));
+            leg.lower.rotation.z = leg.front ? -fold * 1.15 : fold * 0.9 - 0.15;
+          }
         }
         // Polvo tras los cascos al pisar
         if (Math.random() < dt * 30) {
@@ -782,11 +864,13 @@ export default function RitualScene({
         bird.rotation.y = -b + Math.PI;
         bird.rotation.z = Math.sin(t * 0.22) * 0.18;
         const flap = Math.sin(t * 4.6);
-        wingFlaps[0].rotation.x = flap * 0.6;
-        wingFlaps[1].rotation.x = -flap * 0.6;
-        tailFeathers.forEach((feather, i) => {
-          feather.rotation.z = -0.12 - i * 0.05 + Math.sin(t * 2.6 + i * 1.3) * 0.13;
-        });
+        if (proceduralBirdBody.visible) {
+          wingFlaps[0].rotation.x = flap * 0.6;
+          wingFlaps[1].rotation.x = -flap * 0.6;
+          tailFeathers.forEach((feather, i) => {
+            feather.rotation.z = -0.12 - i * 0.05 + Math.sin(t * 2.6 + i * 1.3) * 0.13;
+          });
+        }
         if (birdLight) birdLight.intensity = 12 + flap * 3.5;
         if (Math.random() < dt * 55) {
           emitTrail(
@@ -868,6 +952,9 @@ export default function RitualScene({
     start();
 
     return () => {
+      disposed = true;
+      abortController.abort();
+      gltfMixer?.stopAllAction();
       stop();
       observer.disconnect();
       resizeObserver.disconnect();

@@ -7,6 +7,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 /**
  * Bosque nocturno interactivo: fogata con llamas de shader, chispas y humo,
@@ -571,6 +572,11 @@ export default function ForestScene({
     }
 
     // ---------- Fogata: piedras, troncos y brasas ----------
+    const campfireRoot = new THREE.Group();
+    const proceduralCampfireGroup = new THREE.Group();
+    campfireRoot.add(proceduralCampfireGroup);
+    scene.add(campfireRoot);
+
     {
       const STONES = 11;
       const stoneGeo = track(new THREE.DodecahedronGeometry(0.22, 0));
@@ -595,7 +601,7 @@ export default function ForestScene({
         );
         stones.setMatrixAt(i, m);
       }
-      scene.add(stones);
+      proceduralCampfireGroup.add(stones);
     }
 
     let embersMat: THREE.MeshBasicMaterial;
@@ -619,12 +625,12 @@ export default function ForestScene({
         log.rotation.z = Math.PI / 2.6;
         log.rotation.y = -a + Math.PI / 2;
         log.castShadow = shadowsOn;
-        scene.add(log);
+        proceduralCampfireGroup.add(log);
         // Punta carbonizada apuntando al centro
         const tip = new THREE.Mesh(tipGeo, charMat);
         tip.position.set(Math.cos(a) * 0.13, 0.62, Math.sin(a) * 0.13);
         tip.rotation.copy(log.rotation);
-        scene.add(tip);
+        proceduralCampfireGroup.add(tip);
       }
       embersMat = track(
         new THREE.MeshBasicMaterial({
@@ -921,6 +927,9 @@ export default function ForestScene({
     let rainAmount = 0;
 
     // ---------- Búho en su árbol ----------
+    const owl = new THREE.Group();
+    const proceduralOwlBody = new THREE.Group();
+    owl.add(proceduralOwlBody);
     const owlHead = new THREE.Group();
     const owlEyes: THREE.Sprite[] = [];
     const owlBlink = { next: 4, closing: 0 };
@@ -958,14 +967,13 @@ export default function ForestScene({
       branch.rotation.y = 0.5;
       scene.add(branch);
 
-      const owl = new THREE.Group();
       owl.position.set(6.35, 2.42, -5.8);
       const owlMat = track(
         new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 })
       );
       const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.13, 10, 10)), owlMat);
       body.scale.set(1, 1.35, 0.9);
-      owl.add(body);
+      proceduralOwlBody.add(body);
       const head = new THREE.Mesh(track(new THREE.SphereGeometry(0.095, 10, 10)), owlMat);
       owlHead.add(head);
       const tuftGeo = track(new THREE.ConeGeometry(0.025, 0.07, 4));
@@ -990,7 +998,7 @@ export default function ForestScene({
         owlEyes.push(eye);
       }
       owlHead.position.y = 0.2;
-      owl.add(owlHead);
+      proceduralOwlBody.add(owlHead);
       // Mirando hacia la fogata
       owl.rotation.y = Math.atan2(-owl.position.x, -owl.position.z);
       scene.add(owl);
@@ -998,6 +1006,8 @@ export default function ForestScene({
 
     // ---------- Ciervo a lo lejos ----------
     const deer = new THREE.Group();
+    const proceduralDeerBody = new THREE.Group();
+    deer.add(proceduralDeerBody);
     const deerLegs: THREE.Mesh[] = [];
     {
       const deerMat = track(
@@ -1006,31 +1016,31 @@ export default function ForestScene({
       const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.42, 10, 10)), deerMat);
       body.scale.set(1.4, 0.85, 0.6);
       body.position.y = 1.05;
-      deer.add(body);
+      proceduralDeerBody.add(body);
       const neck = new THREE.Mesh(
         track(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 6)),
         deerMat
       );
       neck.position.set(0.52, 1.45, 0);
       neck.rotation.z = -0.5;
-      deer.add(neck);
+      proceduralDeerBody.add(neck);
       const head = new THREE.Mesh(track(new THREE.SphereGeometry(0.13, 8, 8)), deerMat);
       head.scale.set(1.5, 0.9, 0.8);
       head.position.set(0.72, 1.72, 0);
-      deer.add(head);
+      proceduralDeerBody.add(head);
       const antlerGeo = track(new THREE.CylinderGeometry(0.015, 0.03, 0.5, 4));
       for (const side of [-1, 1]) {
         const antler = new THREE.Mesh(antlerGeo, deerMat);
         antler.position.set(0.68, 1.98, side * 0.09);
         antler.rotation.z = 0.4;
         antler.rotation.x = side * 0.5;
-        deer.add(antler);
+        proceduralDeerBody.add(antler);
         const tine = new THREE.Mesh(antlerGeo, deerMat);
         tine.scale.setScalar(0.6);
         tine.position.set(0.62, 2.02, side * 0.14);
         tine.rotation.z = -0.3;
         tine.rotation.x = side * 0.9;
-        deer.add(tine);
+        proceduralDeerBody.add(tine);
       }
       const legGeo = track(new THREE.CylinderGeometry(0.035, 0.05, 0.95, 5));
       for (const [lx, lz] of [
@@ -1041,11 +1051,111 @@ export default function ForestScene({
       ]) {
         const leg = new THREE.Mesh(legGeo, deerMat);
         leg.position.set(lx, 0.48, lz);
-        deer.add(leg);
+        proceduralDeerBody.add(leg);
         deerLegs.push(leg);
       }
       scene.add(deer);
     }
+
+    // ---------- Ancla Vulpes vigia al borde del claro ----------
+    const vulpesGroup = new THREE.Group();
+    vulpesGroup.position.set(-2.5, 0, 1.85);
+    vulpesGroup.lookAt(0, 0.35, 0);
+    scene.add(vulpesGroup);
+
+    // ---------- Carga opcional de modelos Meshy GLB desde /models/manifest.json ----------
+    let disposed = false;
+    const gltfMixers: THREE.AnimationMixer[] = [];
+    const abortController = new AbortController();
+
+    (async () => {
+      try {
+        const res = await fetch("/models/manifest.json", {
+          signal: abortController.signal,
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const manifest = (await res.json()) as Record<string, string | null>;
+        if (disposed) return;
+
+        const loader = new GLTFLoader();
+        const loadSlot = (
+          key: "fogata" | "ciervo" | "buho" | "vulpes",
+          targetHeightOrWidth: number,
+          useWidth: boolean,
+          onAttach: (root: THREE.Object3D, box: THREE.Box3, center: THREE.Vector3, scale: number) => void
+        ) => {
+          const url = manifest?.[key];
+          if (!url || disposed) return;
+          loader.load(
+            url,
+            (gltf) => {
+              if (disposed) return;
+              const modelRoot = gltf.scene;
+              const box = new THREE.Box3().setFromObject(modelRoot);
+              const size = new THREE.Vector3();
+              const center = new THREE.Vector3();
+              box.getSize(size);
+              box.getCenter(center);
+
+              const refDim = useWidth
+                ? Math.max(size.x, size.z, 0.001)
+                : Math.max(size.y, 0.001);
+              const scale = targetHeightOrWidth / refDim;
+              modelRoot.scale.multiplyScalar(scale);
+
+              modelRoot.traverse((child) => {
+                if (child instanceof THREE.Mesh) {
+                  child.castShadow = shadowsOn;
+                  child.receiveShadow = shadowsOn;
+                  if (child.geometry) track(child.geometry);
+                  if (Array.isArray(child.material)) {
+                    child.material.forEach((m) => track(m));
+                  } else if (child.material) {
+                    track(child.material);
+                  }
+                }
+              });
+
+              onAttach(modelRoot, box, center, scale);
+              if (gltf.animations && gltf.animations.length > 0) {
+                const mixer = new THREE.AnimationMixer(modelRoot);
+                mixer.clipAction(gltf.animations[0]).play();
+                gltfMixers.push(mixer);
+              }
+            },
+            undefined,
+            () => {}
+          );
+        };
+
+        loadSlot("fogata", 2.15, true, (root, box, center, scale) => {
+          root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          proceduralCampfireGroup.visible = false;
+          campfireRoot.add(root);
+        });
+
+        loadSlot("ciervo", 2.15, false, (root, box, center, scale) => {
+          root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          root.rotation.y = Math.PI / 2;
+          proceduralDeerBody.visible = false;
+          deer.add(root);
+        });
+
+        loadSlot("buho", 0.42, false, (root, box, center, scale) => {
+          root.position.set(-center.x * scale, -box.min.y * scale - 0.14, -center.z * scale);
+          proceduralOwlBody.visible = false;
+          owl.add(root);
+        });
+
+        loadSlot("vulpes", 0.78, false, (root, box, center, scale) => {
+          root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          vulpesGroup.add(root);
+        });
+      } catch {
+        // Mantiene geometria procedural si el navegador cancela o falla la carga
+      }
+    })();
 
     // ---------- Humo que forma el wordmark NOLO al avivar ----------
     const WORD_N = 380;
@@ -1186,6 +1296,7 @@ export default function ForestScene({
       const t = clock.elapsedTime;
 
       controls.update();
+      for (const mixer of gltfMixers) mixer.update(dt);
 
       stoke.value = Math.max(0, stoke.value - dt * 0.45);
 
@@ -1286,18 +1397,22 @@ export default function ForestScene({
       starLayers[1].opacity =
         (0.75 + Math.sin(t * 2.1) * 0.2) * (1 - rainAmount * 0.85);
 
-      // Búho: giro de cabeza y parpadeo
-      owlHead.rotation.y = Math.sin(t * 0.35) * 0.7 + Math.sin(t * 0.13) * 0.3;
-      owlBlink.next -= dt;
-      if (owlBlink.next <= 0) {
-        owlBlink.closing = 0.16;
-        owlBlink.next = 3 + Math.random() * 5;
-      }
-      if (owlBlink.closing > 0) {
-        owlBlink.closing -= dt;
-        for (const eye of owlEyes) eye.scale.set(0.045, 0.008, 1);
+      // Búho: giro de cabeza y parpadeo (o escucha leve si usa GLB)
+      if (proceduralOwlBody.visible) {
+        owlHead.rotation.y = Math.sin(t * 0.35) * 0.7 + Math.sin(t * 0.13) * 0.3;
+        owlBlink.next -= dt;
+        if (owlBlink.next <= 0) {
+          owlBlink.closing = 0.16;
+          owlBlink.next = 3 + Math.random() * 5;
+        }
+        if (owlBlink.closing > 0) {
+          owlBlink.closing -= dt;
+          for (const eye of owlEyes) eye.scale.set(0.045, 0.008, 1);
+        } else {
+          for (const eye of owlEyes) eye.scale.set(0.045, 0.045, 1);
+        }
       } else {
-        for (const eye of owlEyes) eye.scale.set(0.045, 0.045, 1);
+        owl.rotation.z = Math.sin(t * 0.6) * 0.04;
       }
 
       // Ciervo: paseo lento entre los árboles, pastando a ratos
@@ -1310,12 +1425,20 @@ export default function ForestScene({
           -13 + Math.sin(stroll) * 3.5
         );
         deer.rotation.y = -stroll + Math.PI / 2 + Math.PI;
-        const swing = grazing ? 0 : Math.sin(t * 2.2) * 0.25;
-        deerLegs.forEach((leg, i) => {
-          leg.rotation.x = swing * (i % 2 === 0 ? 1 : -1);
-        });
-        // Baja la cabeza cuando pasta
+        if (proceduralDeerBody.visible) {
+          const swing = grazing ? 0 : Math.sin(t * 2.2) * 0.25;
+          deerLegs.forEach((leg, i) => {
+            leg.rotation.x = swing * (i % 2 === 0 ? 1 : -1);
+          });
+        }
         deer.rotation.z = grazing ? -0.12 : 0;
+      }
+
+      // Respira sutilmente el ancla Vulpes si tiene modelo cargado
+      if (vulpesGroup.children.length > 0) {
+        vulpesGroup.rotation.y =
+          Math.atan2(0 - vulpesGroup.position.x, 0 - vulpesGroup.position.z) +
+          Math.sin(t * 0.45) * 0.08;
       }
 
       // Humo del wordmark NOLO
@@ -1436,6 +1559,9 @@ export default function ForestScene({
     start();
 
     return () => {
+      disposed = true;
+      abortController.abort();
+      for (const mixer of gltfMixers) mixer.stopAllAction();
       stop();
       observer.disconnect();
       resizeObserver.disconnect();
