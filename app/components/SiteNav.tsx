@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 
 const LINKS = [
-  { href: "#origen", label: "Origen" },
-  { href: "#trilogia", label: "Trilogía" },
-  { href: "#fogata-ritual", label: "Rituales 3D" },
-  { href: "#rituales", label: "Fechas" },
-  { href: "#prensa", label: "Prensa" },
+  { href: "#origen", label: "El Viajero" },
+  { href: "#acto-fogata", label: "I · Fogata" },
+  { href: "#acto-corcel", label: "II · Corcel" },
+  { href: "#acto-phoenix", label: "III · Phoenix" },
+  { href: "#bestiario", label: "Bestiario" },
+  { href: "#rituales", label: "Ruta" },
 ];
 
 export default function SiteNav() {
@@ -23,12 +24,23 @@ export default function SiteNav() {
 
   return (
     <>
-      <nav className={`n-nav${open ? " is-menu-open" : ""}`} aria-label="Principal">
-        <a className="n-nav__name" href="#inicio">
-          Nolo Chaves <small>Pereira</small>
+      <nav className="c-nav" aria-label="Navegación del Códice">
+        <a className="c-nav__brand" href="#inicio" aria-label="Nolo Chaves, volver al inicio">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/nolo_imagotipo_640.webp"
+            width={334}
+            height={388}
+            alt="Imagotipo Nolo Chaves"
+            loading="eager"
+          />
+          <span>
+            <strong>Nolo Chaves</strong>
+            <small>Pereira · Cordillera Central</small>
+          </span>
         </a>
 
-        <div className="n-nav__links">
+        <div className="c-nav__links">
           {LINKS.map(({ href, label }) => (
             <a key={href} href={href}>
               {label}
@@ -36,23 +48,24 @@ export default function SiteNav() {
           ))}
         </div>
 
-        <button
-          type="button"
-          className="n-menu-btn"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="n-mobile-drawer"
-        >
-          {open ? "CERRAR" : "MENU"}
-        </button>
+        <div className="c-nav__right">
+          <a className="c-nav__ritual" href="#fogata-ritual">
+            La Fogata
+          </a>
+          <button
+            type="button"
+            className="c-nav__menu"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="c-mobile-drawer"
+          >
+            {open ? "Cerrar" : "Índice"}
+          </button>
+        </div>
       </nav>
 
-      <a className="n-btn n-btn--sm n-cta" href="#fogata-ritual">
-        La Fogata
-      </a>
-
       {open ? (
-        <div id="n-mobile-drawer" className="n-mobile-drawer" aria-label="Menú móvil">
+        <div id="c-mobile-drawer" className="c-drawer" aria-label="Índice móvil">
           {LINKS.map(({ href, label }) => (
             <a key={href} href={href} onClick={() => setOpen(false)}>
               {label}

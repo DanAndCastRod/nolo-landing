@@ -106,12 +106,18 @@ export class AlbumPlayer {
         if (note !== null) {
           this.pluck(cfg.scale[note] * transpose, this.nextTime, cfg);
         }
-        if (cfg.kicks?.[i]) this.kick(this.nextTime);
-        if (i % 2 === 0) this.emitBeat(this.nextTime);
+        const isKick = Boolean(cfg.kicks?.[i]);
+        if (isKick) this.kick(this.nextTime);
+        if (i % 2 === 0 || isKick) {
+          this.emitBeat(this.nextTime, album, isKick, isKick ? 1 : note !== null ? 0.72 : 0.42);
+        }
         this.nextTime += stepDur;
         this.step++;
       }
     };
+    window.dispatchEvent(
+      new CustomEvent("nolo:audio-active", { detail: { source: "album", active: true } })
+    );
     tick();
     this.scheduler = window.setInterval(tick, 100);
   }
@@ -157,11 +163,15 @@ export class AlbumPlayer {
     osc.stop(at + 0.25);
   }
 
-  private emitBeat(at: number) {
+  private emitBeat(at: number, album: AlbumId, isKick: boolean, intensity: number) {
     const delay = Math.max(0, (at - this.ctx.currentTime) * 1000);
     this.beatTimers.push(
       window.setTimeout(() => {
-        window.dispatchEvent(new CustomEvent("nolo:music-beat"));
+        window.dispatchEvent(
+          new CustomEvent("nolo:music-beat", {
+            detail: { album, isKick, intensity },
+          })
+        );
       }, delay)
     );
     if (this.beatTimers.length > 32) {
@@ -178,6 +188,9 @@ export class AlbumPlayer {
 
   stop() {
     this.stopScheduling();
+    window.dispatchEvent(
+      new CustomEvent("nolo:audio-active", { detail: { source: "album", active: false } })
+    );
     if (!this.disposed && this.ctx.state === "running") {
       const now = this.ctx.currentTime;
       this.master.gain.cancelScheduledValues(now);
@@ -194,6 +207,9 @@ export class AlbumPlayer {
   dispose() {
     this.disposed = true;
     this.stopScheduling();
+    window.dispatchEvent(
+      new CustomEvent("nolo:audio-active", { detail: { source: "album", active: false } })
+    );
     this.ctx.close();
   }
 }
