@@ -72,13 +72,22 @@ function makeMaskTexture(
 export default function RitualScene({
   variant,
   onReady,
+  expanded = false,
 }: {
   variant: "corcel" | "phoenix";
   onReady?: () => void;
+  expanded?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  const controlsSyncRef = useRef<((isExpanded: boolean) => void) | null>(null);
+
+  useEffect(() => {
+    controlsSyncRef.current?.(expanded);
+  }, [expanded]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -93,17 +102,17 @@ export default function RitualScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isCoarse ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.45));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.12;
     container.appendChild(renderer.domElement);
 
     const isCorcel = variant === "corcel";
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(isCorcel ? 0x050a18 : 0x0b0503);
-    scene.fog = new THREE.FogExp2(isCorcel ? 0x0a1430 : 0x160903, 0.028);
+    scene.fog = new THREE.FogExp2(isCorcel ? 0x0a1430 : 0x160903, 0.026);
 
     const camera = new THREE.PerspectiveCamera(
       55,
@@ -111,7 +120,7 @@ export default function RitualScene({
       0.1,
       220
     );
-    camera.position.set(isCorcel ? 9 : 7, 3.2, isCorcel ? 11 : 9);
+    camera.position.set(isCorcel ? 9 : 7.2, isCorcel ? 3.1 : 3.4, isCorcel ? 11 : 9.2);
 
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
@@ -120,25 +129,32 @@ export default function RitualScene({
       composer.addPass(new RenderPass(scene, camera));
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(container.clientWidth, container.clientHeight),
-        isCorcel ? 0.4 : 0.45,
-        0.55,
-        isCorcel ? 0.7 : 0.7
+        isCorcel ? 0.36 : 0.42,
+        0.52,
+        0.72
       );
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
     }
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, isCorcel ? 1.4 : 2.4, 0);
+    controls.target.set(0, isCorcel ? 1.35 : 3.2, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
     controls.minDistance = 5;
     controls.maxDistance = 18;
-    controls.maxPolarAngle = Math.PI * 0.49;
-    controls.minPolarAngle = Math.PI * 0.18;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minPolarAngle = Math.PI * 0.16;
     controls.autoRotate = !prefersReducedMotion;
-    controls.autoRotateSpeed = 0.4;
+    controls.autoRotateSpeed = 0.38;
+    const syncControlsMode = (isExpanded: boolean) => {
+      controls.enableZoom = isExpanded;
+      controls.enabled = isExpanded || !isCoarse;
+      renderer.domElement.style.touchAction = isExpanded ? "none" : "pan-y";
+    };
+    controlsSyncRef.current = syncControlsMode;
+    syncControlsMode(expandedRef.current);
     const stopAutoRotate = () => {
       controls.autoRotate = false;
     };
@@ -162,6 +178,23 @@ export default function RitualScene({
       grad.addColorStop(0, "rgba(255,255,255,1)");
       grad.addColorStop(0.35, "rgba(255,255,255,0.35)");
       grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return track(new THREE.CanvasTexture(canvas));
+    })();
+
+    const contactShadowTexture = (() => {
+      const size = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const g = canvas.getContext("2d")!;
+      const grad = g.createRadialGradient(
+        size / 2, size / 2, size * 0.06,
+        size / 2, size / 2, size * 0.49
+      );
+      grad.addColorStop(0, "rgba(2, 5, 12, 0.78)");
+      grad.addColorStop(0.55, "rgba(2, 5, 12, 0.36)");
+      grad.addColorStop(1, "rgba(2, 5, 12, 0)");
       g.fillStyle = grad;
       g.fillRect(0, 0, size, size);
       return track(new THREE.CanvasTexture(canvas));
@@ -324,20 +357,23 @@ export default function RitualScene({
 
     // ---------- Luces ----------
     if (isCorcel) {
-      scene.add(new THREE.HemisphereLight(0x33508f, 0x060a14, 1.0));
-      const moonLight = new THREE.DirectionalLight(0x9db4ff, 1.8);
-      moonLight.position.set(-25, 22, -35);
+      scene.add(new THREE.HemisphereLight(0x5b7ec8, 0x0b1324, 1.35));
+      const moonLight = new THREE.DirectionalLight(0xbcd2ff, 2.1);
+      moonLight.position.set(-24, 22, -32);
       scene.add(moonLight);
-      // Contraluz cálido tenue para despegar la silueta del fondo
-      const rim = new THREE.DirectionalLight(0x4a5f9e, 0.8);
-      rim.position.set(20, 8, 25);
+      // Contraluz lateral lunar amplio sin puntos especulares duros sobre la grupa
+      const rim = new THREE.DirectionalLight(0x6b8fd6, 1.25);
+      rim.position.set(18, 11, 22);
       scene.add(rim);
     } else {
-      scene.add(new THREE.HemisphereLight(0x4a2410, 0x140a05, 0.7));
+      scene.add(new THREE.HemisphereLight(0xffad60, 0x2c0e04, 1.38));
+      const emberKey = new THREE.DirectionalLight(0xff9442, 1.55);
+      emberKey.position.set(12, 16, 14);
+      scene.add(emberKey);
     }
 
-    // ---------- Estela compartida (polvo azul o fuego) ----------
-    const TRAIL_N = isCoarse ? 90 : 160;
+    // ---------- Estela compartida (polvo lunar de cascos o estela ignea de cola) ----------
+    const TRAIL_N = isCoarse ? 130 : 240;
     const trailGeo = track(new THREE.BufferGeometry());
     const trailPositions = new Float32Array(TRAIL_N * 3);
     const trailLife = new Float32Array(TRAIL_N).fill(99);
@@ -346,32 +382,41 @@ export default function RitualScene({
     const trailMat = track(
       new THREE.PointsMaterial({
         map: glowTexture,
-        color: isCorcel ? 0x5f7db8 : 0xff6b35,
-        size: isCorcel ? 0.3 : 0.24,
+        color: isCorcel ? 0x7fa4e8 : 0xff7b2e,
+        size: isCorcel ? 0.36 : 0.28,
         transparent: true,
-        opacity: isCorcel ? 0.35 : 0.75,
-        blending: isCorcel ? THREE.NormalBlending : THREE.AdditiveBlending,
+        opacity: isCorcel ? 0.52 : 0.85,
+        blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
     );
     scene.add(new THREE.Points(trailGeo, trailMat));
     let trailCursor = 0;
-    const emitTrail = (x: number, y: number, z: number) => {
+    const emitTrail = (
+      x: number,
+      y: number,
+      z: number,
+      vxExtra = 0,
+      vyExtra = 0,
+      vzExtra = 0
+    ) => {
       const i = trailCursor++ % TRAIL_N;
-      trailPositions[i * 3] = x;
-      trailPositions[i * 3 + 1] = y;
-      trailPositions[i * 3 + 2] = z;
+      trailPositions[i * 3] = x + (Math.random() - 0.5) * 0.16;
+      trailPositions[i * 3 + 1] = y + (Math.random() - 0.5) * 0.08;
+      trailPositions[i * 3 + 2] = z + (Math.random() - 0.5) * 0.16;
       trailLife[i] = 0;
-      trailVel[i * 3] = (Math.random() - 0.5) * 0.4;
-      trailVel[i * 3 + 1] = isCorcel
-        ? 0.3 + Math.random() * 0.4
-        : -(0.2 + Math.random() * 0.3);
-      trailVel[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+      trailVel[i * 3] = (Math.random() - 0.5) * 0.55 + vxExtra;
+      trailVel[i * 3 + 1] =
+        (isCorcel ? 0.32 + Math.random() * 0.48 : 0.08 + Math.random() * 0.36) +
+        vyExtra;
+      trailVel[i * 3 + 2] = (Math.random() - 0.5) * 0.55 + vzExtra;
     };
 
     // ---------- CORCEL: anatomía y galope ----------
     const horse = new THREE.Group();
     const proceduralHorseBody = new THREE.Group();
+    // Alinea la geometria procedural (+X) al frente estandar (+Z) del rig esqueletico
+    proceduralHorseBody.rotation.y = -Math.PI / 2;
     horse.add(proceduralHorseBody);
     // Piernas: [pivote superior, pivote inferior (rodilla/corvejón)]
     const legs: { upper: THREE.Group; lower: THREE.Group; phase: number; front: boolean }[] =
@@ -541,25 +586,48 @@ export default function RitualScene({
       tailFire.rotation.z = 2.7;
       proceduralHorseBody.add(tailFire);
 
-      // Luz lunar rasante externa para esculpir la musculatura PBR del corcel
-      const horseKeyLight = new THREE.PointLight(0xc2d8ff, 22, 16, 1.5);
-      horseKeyLight.position.set(1.2, 2.6, 1.6);
+      // Iluminacion lunar amplia y elevada para definir el pelaje sin puntos quemados
+      const horseKeyLight = new THREE.PointLight(0xb8d0ff, 11, 22, 1.4);
+      horseKeyLight.position.set(2.4, 3.8, 2.6);
       horse.add(horseKeyLight);
-      const horseRimLight = new THREE.PointLight(0x6c9aff, 14, 14, 1.5);
-      horseRimLight.position.set(-1.3, 1.8, -1.4);
+      const horseRimLight = new THREE.PointLight(0x5b8eff, 8.5, 18, 1.4);
+      horseRimLight.position.set(-2.2, 2.9, -2.4);
       horse.add(horseRimLight);
 
       horse.scale.setScalar(1.5);
       scene.add(horse);
     }
 
+    // Sombra de contacto suave bajo los cascos del corcel sobre la llanura
+    let horseShadow: THREE.Mesh | null = null;
+    let horseShadowMat: THREE.MeshBasicMaterial | null = null;
+    if (isCorcel) {
+      horseShadowMat = track(
+        new THREE.MeshBasicMaterial({
+          map: contactShadowTexture,
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false,
+        })
+      );
+      horseShadow = new THREE.Mesh(
+        track(new THREE.PlaneGeometry(2.55, 1.25)),
+        horseShadowMat
+      );
+      horseShadow.rotation.x = -Math.PI / 2;
+      horseShadow.position.y = 0.03;
+      scene.add(horseShadow);
+    }
+
     // ---------- PHOENIX: ave hecha de fuego ----------
     const bird = new THREE.Group();
     const proceduralBirdBody = new THREE.Group();
+    proceduralBirdBody.rotation.y = -Math.PI / 2;
     bird.add(proceduralBirdBody);
     const wingFlaps: THREE.Group[] = [];
     const tailFeathers: THREE.Mesh[] = [];
     let birdLight: THREE.PointLight | null = null;
+    let birdGlowMat: THREE.SpriteMaterial | null = null;
     let emberGeoRef: THREE.BufferGeometry | null = null;
     if (!isCorcel) {
       const deep = new THREE.Color(0.55, 0.09, 0.02);
@@ -570,29 +638,23 @@ export default function RitualScene({
       const bodyMask = track(
         makeMaskTexture(256, 160, (g, w, h) => {
           g.beginPath();
-          // pecho y vientre
           g.moveTo(w * 0.16, h * 0.55);
           g.quadraticCurveTo(w * 0.3, h * 0.92, w * 0.62, h * 0.78);
-          // cola hacia atrás
           g.quadraticCurveTo(w * 0.5, h * 0.7, w * 0.3, h * 0.62);
           g.closePath();
           g.fill();
-          // cuerpo principal
           g.beginPath();
           g.ellipse(w * 0.45, h * 0.55, w * 0.28, h * 0.26, -0.15, 0, Math.PI * 2);
           g.fill();
-          // cuello y cabeza
           g.beginPath();
           g.ellipse(w * 0.72, h * 0.34, w * 0.1, h * 0.13, 0.3, 0, Math.PI * 2);
           g.fill();
-          // pico
           g.beginPath();
           g.moveTo(w * 0.8, h * 0.28);
           g.lineTo(w * 0.94, h * 0.34);
           g.lineTo(w * 0.8, h * 0.4);
           g.closePath();
           g.fill();
-          // cresta
           g.beginPath();
           g.moveTo(w * 0.68, h * 0.24);
           g.quadraticCurveTo(w * 0.6, h * 0.05, w * 0.5, h * 0.12);
@@ -607,9 +669,7 @@ export default function RitualScene({
         makeMaskTexture(256, 128, (g, w, h) => {
           g.beginPath();
           g.moveTo(0, h * 0.45);
-          // borde de ataque hacia la punta
           g.quadraticCurveTo(w * 0.55, h * 0.02, w * 0.98, h * 0.22);
-          // plumas del borde de fuga
           const feathers = 5;
           for (let i = 0; i < feathers; i++) {
             const fx = w * (0.98 - (i / feathers) * 0.8);
@@ -643,7 +703,6 @@ export default function RitualScene({
       const wingMat = makeFireMaterial(wingMask, deep, mid, core, 1.5, 0.75, 0.08);
       const ribbonMat = makeFireMaterial(ribbonMask, deep, mid, core, 0.9, 0.7, 0.2);
 
-      // Cuerpo: dos planos cruzados para verse desde todo ángulo
       const bodyGeo = track(new THREE.PlaneGeometry(1.9, 1.2, 1, 1));
       for (const rotY of [0, Math.PI / 2]) {
         const b = new THREE.Mesh(bodyGeo, bodyMat);
@@ -651,7 +710,6 @@ export default function RitualScene({
         proceduralBirdBody.add(b);
       }
 
-      // Alas horizontales que baten
       const wingGeo = track(new THREE.PlaneGeometry(2.4, 1.15, 12, 3));
       wingGeo.translate(1.2, 0, 0);
       for (const side of [-1, 1]) {
@@ -667,7 +725,6 @@ export default function RitualScene({
         wingFlaps.push(flap);
       }
 
-      // Cola: tres cintas largas ondeando
       const featherGeo = track(new THREE.PlaneGeometry(2.0, 0.3, 14, 1));
       featherGeo.translate(-1.0, 0, 0);
       for (let i = 0; i < 3; i++) {
@@ -679,27 +736,28 @@ export default function RitualScene({
         tailFeathers.push(feather);
       }
 
-      const glow = new THREE.Sprite(
-        track(
-          new THREE.SpriteMaterial({
-            map: glowTexture,
-            color: 0xff8c3a,
-            transparent: true,
-            opacity: 0.4,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-          })
-        )
+      // Halo contenuto (1.85m) centrado en el torso para no intersectar nunca el suelo y=0
+      birdGlowMat = track(
+        new THREE.SpriteMaterial({
+          map: glowTexture,
+          color: 0xff8c3a,
+          transparent: true,
+          opacity: 0.22,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
       );
-      glow.scale.setScalar(3.4);
-      (glow.material as THREE.SpriteMaterial).opacity = 0.24;
+      const glow = new THREE.Sprite(birdGlowMat);
+      glow.scale.setScalar(1.85);
+      glow.position.set(0, 0.12, 0.08);
       bird.add(glow);
-      // Posicionada fuera de la malla cerrada para iluminar el plumaje PBR del fenix
-      birdLight = new THREE.PointLight(0xff8c3a, 18, 32, 1.7);
-      birdLight.position.set(1.1, 1.5, 1.4);
+
+      // Iluminacion calida envolvente para definir pecho, cresta y plumaje igneo
+      birdLight = new THREE.PointLight(0xff9442, 20, 34, 1.6);
+      birdLight.position.set(0.9, 1.6, 1.8);
       bird.add(birdLight);
-      const birdUnderLight = new THREE.PointLight(0xff4d1a, 11, 20, 1.7);
-      birdUnderLight.position.set(-0.9, -1.2, -0.9);
+      const birdUnderLight = new THREE.PointLight(0xff521b, 13, 22, 1.6);
+      birdUnderLight.position.set(-0.8, -1.1, 0.9);
       bird.add(birdUnderLight);
       scene.add(bird);
 
@@ -753,9 +811,110 @@ export default function RitualScene({
       emberGeoRef = emberGeo;
     }
 
-    // ---------- Carga opcional de modelos Meshy GLB desde /models/manifest.json ----------
+    // ---------- Hitbox 3D e interaccion tactil / clic + evento de altar ----------
+    const creatureHitbox = new THREE.Mesh(
+      track(new THREE.SphereGeometry(isCorcel ? 1.25 : 1.75, 10, 10)),
+      track(new THREE.MeshBasicMaterial({ visible: false }))
+    );
+    if (isCorcel) {
+      creatureHitbox.position.set(0, 1.05, 0);
+      horse.add(creatureHitbox);
+    } else {
+      creatureHitbox.position.set(0, 0.05, 0);
+      bird.add(creatureHitbox);
+    }
+
+    let boostAmount = 0;
+    const tailWorldTmp = new THREE.Vector3();
+    const triggerCreatureSurge = () => {
+      boostAmount = 1;
+      if (isCorcel) {
+        const rearX = horse.position.x - Math.sin(horse.rotation.y) * 0.9;
+        const rearZ = horse.position.z - Math.cos(horse.rotation.y) * 0.9;
+        for (let k = 0; k < 34; k++) {
+          emitTrail(
+            rearX + (Math.random() - 0.5) * 0.9,
+            0.08 + Math.random() * 0.25,
+            rearZ + (Math.random() - 0.5) * 0.9,
+            (Math.random() - 0.5) * 1.8,
+            0.4 + Math.random() * 1.1,
+            (Math.random() - 0.5) * 1.8
+          );
+        }
+      } else {
+        bird.updateMatrixWorld(true);
+        tailWorldTmp.set(0, -0.05, -0.9).applyMatrix4(bird.matrixWorld);
+        for (let k = 0; k < 48; k++) {
+          emitTrail(
+            tailWorldTmp.x + (Math.random() - 0.5) * 1.2,
+            tailWorldTmp.y + (Math.random() - 0.5) * 0.7,
+            tailWorldTmp.z + (Math.random() - 0.5) * 1.2,
+            (Math.random() - 0.5) * 2.2,
+            (Math.random() - 0.3) * 1.6,
+            (Math.random() - 0.5) * 2.2
+          );
+        }
+      }
+      window.dispatchEvent(
+        new CustomEvent("nolo:interaction-feedback", {
+          detail: {
+            variant,
+            label: isCorcel
+              ? "Corcel espoleado · Galope bajo la tormenta lunar"
+              : "Phoenix avivado · Ascenso de brasas y ceniza",
+          },
+        })
+      );
+    };
+
+    const onRitualAction = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ variant?: string }>).detail;
+      if (detail?.variant === variant) triggerCreatureSurge();
+    };
+    window.addEventListener("nolo:ritual-action", onRitualAction);
+
+    const raycaster = new THREE.Raycaster();
+    let downPos: { x: number; y: number; t: number } | null = null;
+    const getNdc = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
+        -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1
+      );
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      downPos = { x: e.clientX, y: e.clientY, t: performance.now() };
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (!downPos) return;
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      const elapsed = performance.now() - downPos.t;
+      downPos = null;
+      if (moved > 10 || elapsed > 400) return;
+      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
+      if (raycaster.intersectObject(creatureHitbox, false).length > 0) {
+        triggerCreatureSurge();
+      }
+    };
+    let lastHoverCheck = 0;
+    const onPointerMove = (e: PointerEvent) => {
+      const now = performance.now();
+      if (now - lastHoverCheck < 50) return;
+      lastHoverCheck = now;
+      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
+      const hit = raycaster.intersectObject(creatureHitbox, false).length > 0;
+      renderer.domElement.style.cursor = hit ? "pointer" : "";
+    };
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    renderer.domElement.addEventListener("pointerup", onPointerUp);
+    renderer.domElement.addEventListener("pointermove", onPointerMove);
+
+    // ---------- Carga de modelos Meshy GLB con rig esqueletico ----------
     let disposed = false;
+    let gltfRoot: THREE.Object3D | null = null;
     let gltfMixer: THREE.AnimationMixer | null = null;
+    let gltfAction: THREE.AnimationAction | null = null;
+    let gltfClipDuration = isCorcel ? 0.74 : 1.28;
     const abortController = new AbortController();
 
     (async () => {
@@ -778,15 +937,25 @@ export default function RitualScene({
             const tunePbrMat = (mat: THREE.Material) => {
               track(mat);
               if (mat instanceof THREE.MeshStandardMaterial) {
-                mat.metalness = Math.min(mat.metalness ?? 0.18, 0.22);
-                mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.55, 0.34, 0.78);
-                mat.emissive = new THREE.Color(isCorcel ? 0x0b162c : 0x3a1204);
-                mat.emissiveIntensity = isCorcel ? 0.26 : 0.34;
+                if (isCorcel) {
+                  // Acabado satinado mate natural sobre pelaje nocturno (sin reflejo plastico)
+                  mat.metalness = Math.min(mat.metalness ?? 0.12, 0.14);
+                  mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.64, 0.5, 0.82);
+                  mat.emissive = new THREE.Color(0x0c1730);
+                  mat.emissiveIntensity = 0.2;
+                } else {
+                  mat.metalness = Math.min(mat.metalness ?? 0.18, 0.22);
+                  mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.52, 0.38, 0.76);
+                  mat.emissive = new THREE.Color(0x4a1604);
+                  mat.emissiveIntensity = 0.42;
+                }
                 mat.needsUpdate = true;
               }
             };
             root.traverse((child) => {
               if (child instanceof THREE.Mesh) {
+                // Evita descarte por frustum cuando los huesos deforman los vertices
+                child.frustumCulled = false;
                 if (child.geometry) track(child.geometry);
                 if (Array.isArray(child.material)) {
                   child.material.forEach(tunePbrMat);
@@ -801,7 +970,7 @@ export default function RitualScene({
             box.getSize(size);
             box.getCenter(center);
 
-            const targetSize = isCorcel ? 2.95 : 3.65;
+            const targetSize = isCorcel ? 2.85 : 3.6;
             const maxDim = Math.max(size.x, size.y, size.z, 0.001);
             const scale = targetSize / maxDim;
             root.scale.multiplyScalar(scale);
@@ -812,7 +981,7 @@ export default function RitualScene({
                 -box.min.y * scale,
                 -center.z * scale
               );
-              root.rotation.y = Math.PI / 2;
+              root.rotation.y = 0;
               proceduralHorseBody.visible = false;
               horse.add(root);
             } else {
@@ -821,14 +990,18 @@ export default function RitualScene({
                 -center.y * scale,
                 -center.z * scale
               );
-              root.rotation.y = Math.PI / 2;
+              root.rotation.y = 0;
               proceduralBirdBody.visible = false;
               bird.add(root);
             }
+            gltfRoot = root;
 
             if (gltf.animations && gltf.animations.length > 0) {
               gltfMixer = new THREE.AnimationMixer(root);
-              gltfMixer.clipAction(gltf.animations[0]).play();
+              const clip = gltf.animations[0];
+              gltfClipDuration = Math.max(clip.duration, 0.2);
+              gltfAction = gltfMixer.clipAction(clip);
+              gltfAction.play();
             }
           },
           undefined,
@@ -844,6 +1017,7 @@ export default function RitualScene({
     let raf = 0;
     let running = false;
     let notifiedReady = false;
+    let pathAngle = isCorcel ? 0.8 : 0.2;
 
     const animate = () => {
       raf = requestAnimationFrame(animate);
@@ -851,17 +1025,50 @@ export default function RitualScene({
       const t = clock.elapsedTime;
       controls.update();
       fireUniforms.uTime.value = t;
+
+      boostAmount = Math.max(0, boostAmount - dt * 0.34);
+      if (gltfAction) {
+        gltfAction.timeScale = 1 + boostAmount * (isCorcel ? 0.58 : 0.72);
+      }
       gltfMixer?.update(dt);
+      if (bloomPass) {
+        bloomPass.strength = (isCorcel ? 0.36 : 0.42) + boostAmount * 0.24;
+      }
 
       if (isCorcel) {
-        // Galope en círculo cercano al encuadre con fase de suspensión
-        const a = t * 0.42 + 0.8;
-        const stride = t * 9;
-        const bounce = Math.abs(Math.sin(stride * 0.5)) * 0.22;
-        horse.position.set(Math.cos(a) * 5.2, bounce, Math.sin(a) * 5.2);
-        horse.rotation.y = -a + Math.PI / 2;
-        horse.rotation.z = Math.sin(stride * 0.5) * 0.055;
+        // Avance angular sincronizado con el ritmo esqueletico del clip "Gallop"
+        const radius = 5.15;
+        const omega = 0.46 * (1 + boostAmount * 0.46);
+        pathAngle += dt * omega;
+
+        const clipPhase = gltfAction
+          ? (gltfAction.time % gltfClipDuration) / gltfClipDuration
+          : (t * 1.35) % 1;
+        const suspension = Math.max(0, Math.sin(clipPhase * Math.PI * 2 - 0.35));
+        const bounce = suspension * (0.14 + boostAmount * 0.05);
+
+        const posX = Math.cos(pathAngle) * radius;
+        const posZ = Math.sin(pathAngle) * radius;
+        const velX = -Math.sin(pathAngle);
+        const velZ = Math.cos(pathAngle);
+
+        horse.position.set(posX, bounce, posZ);
+        horse.rotation.y = Math.atan2(velX, velZ);
+        if (gltfRoot) {
+          // Inclinacion centripeda sutil hacia el interior del circulo de galope
+          gltfRoot.rotation.z = -0.085 - boostAmount * 0.055;
+        }
+
+        if (horseShadow && horseShadowMat) {
+          horseShadow.position.set(posX, 0.03, posZ);
+          horseShadow.rotation.z = -horse.rotation.y + Math.PI / 2;
+          const shadowScale = 1 - bounce * 0.65;
+          horseShadow.scale.set(shadowScale, shadowScale, 1);
+          horseShadowMat.opacity = 0.74 - bounce * 1.1;
+        }
+
         if (proceduralHorseBody.visible) {
+          const stride = t * 9 * (1 + boostAmount * 0.4);
           headGroup.rotation.z = Math.sin(stride * 0.5 + Math.PI) * 0.14;
           for (const leg of legs) {
             const ph = stride * 0.5 + leg.phase;
@@ -870,22 +1077,44 @@ export default function RitualScene({
             leg.lower.rotation.z = leg.front ? -fold * 1.15 : fold * 0.9 - 0.15;
           }
         }
-        // Polvo tras los cascos al pisar
-        if (Math.random() < dt * 30) {
+
+        // Polvo lunar y chispas a ras del suelo sincronizados con el apoyo de los cascos
+        const hoofGroundContact = suspension < 0.32 ? 1.5 : 0.45;
+        if (Math.random() < dt * (34 + boostAmount * 42) * hoofGroundContact) {
+          const rearOffset = 0.65 + Math.random() * 0.55;
+          const sideJitter = (Math.random() - 0.5) * 0.38;
           emitTrail(
-            horse.position.x - Math.cos(-horse.rotation.y) * 0.7,
+            posX - velX * rearOffset + velZ * sideJitter,
+            0.07,
+            posZ - velZ * rearOffset - velX * sideJitter,
+            -velX * (0.65 + boostAmount * 0.8),
             0.12,
-            horse.position.z - Math.sin(-horse.rotation.y) * 0.7
+            -velZ * (0.65 + boostAmount * 0.8)
           );
         }
       } else {
-        // Ascenso en espiral del fénix
-        const b = t * 0.35;
-        const y = 2.6 + Math.sin(t * 0.22) * 1.4;
-        bird.position.set(Math.cos(b) * 3.8, y, Math.sin(b) * 3.8);
-        bird.rotation.y = -b + Math.PI;
-        bird.rotation.z = Math.sin(t * 0.22) * 0.18;
-        const flap = Math.sin(t * 4.6);
+        // Vuelo horizontal en espiral elevada (y >= 2.75m, sin corte del halo contra el suelo)
+        const omega = 0.38 * (1 + boostAmount * 0.52);
+        pathAngle += dt * omega;
+        const radius = 3.9 + Math.sin(t * 0.28) * 0.32;
+        const posX = Math.cos(pathAngle) * radius;
+        const posZ = Math.sin(pathAngle) * radius;
+        const posY = 3.45 + Math.sin(pathAngle * 1.5) * 0.7 + boostAmount * 0.42;
+
+        const velX = -Math.sin(pathAngle) * radius * omega;
+        const velZ = Math.cos(pathAngle) * radius * omega;
+        const velY = Math.cos(pathAngle * 1.5) * 1.5 * omega * 0.7;
+        const horizSpeed = Math.max(Math.hypot(velX, velZ), 0.001);
+
+        bird.position.set(posX, posY, posZ);
+        bird.rotation.y = Math.atan2(velX, velZ);
+        bird.rotation.x = -Math.atan2(velY, horizSpeed) * 0.58;
+        if (gltfRoot) {
+          // Alabeo natural hacia el interior de la espiral ascendente
+          gltfRoot.rotation.z = -0.22 - boostAmount * 0.1;
+        }
+
+        const flap = Math.sin(t * 4.8 * (1 + boostAmount * 0.4));
         if (proceduralBirdBody.visible) {
           wingFlaps[0].rotation.x = flap * 0.6;
           wingFlaps[1].rotation.x = -flap * 0.6;
@@ -893,19 +1122,35 @@ export default function RitualScene({
             feather.rotation.z = -0.12 - i * 0.05 + Math.sin(t * 2.6 + i * 1.3) * 0.13;
           });
         }
-        if (birdLight) birdLight.intensity = 12 + flap * 3.5;
-        if (Math.random() < dt * 55) {
-          emitTrail(
-            bird.position.x - Math.cos(-bird.rotation.y + Math.PI) * 1.1,
-            bird.position.y - 0.1,
-            bird.position.z - Math.sin(-bird.rotation.y + Math.PI) * 1.1
-          );
+        if (birdLight) {
+          birdLight.intensity = 18 + flap * 3.5 + boostAmount * 10;
         }
+        if (birdGlowMat) {
+          birdGlowMat.opacity = 0.2 + boostAmount * 0.12;
+        }
+
+        // Estela ignea emitida directamente desde la punta animada de la cola del phoenix
+        bird.updateMatrixWorld(true);
+        tailWorldTmp.set(0, -0.12, -1.28).applyMatrix4(bird.matrixWorld);
+        const emitCount = Math.random() < dt * (75 + boostAmount * 65) ? 2 : 1;
+        for (let c = 0; c < emitCount; c++) {
+          if (Math.random() < dt * (62 + boostAmount * 55)) {
+            emitTrail(
+              tailWorldTmp.x,
+              tailWorldTmp.y,
+              tailWorldTmp.z,
+              (-velX / horizSpeed) * (0.75 + boostAmount * 0.8),
+              0.15 + Math.random() * 0.25,
+              (-velZ / horizSpeed) * (0.75 + boostAmount * 0.8)
+            );
+          }
+        }
+
         if (emberGeoRef) {
           const ep = emberGeoRef.attributes.position as THREE.BufferAttribute;
           for (let i = 0; i < ep.count; i++) {
-            let py = ep.getY(i) + dt * (0.25 + (i % 5) * 0.1);
-            if (py > 8) py = 0;
+            let py = ep.getY(i) + dt * (0.28 + (i % 5) * 0.11) * (1 + boostAmount * 0.6);
+            if (py > 8.5) py = 0;
             ep.setY(i, py);
           }
           ep.needsUpdate = true;
@@ -914,7 +1159,7 @@ export default function RitualScene({
 
       // Estela compartida
       for (let i = 0; i < TRAIL_N; i++) {
-        if (trailLife[i] < 2) {
+        if (trailLife[i] < 1.85) {
           trailLife[i] += dt;
           trailPositions[i * 3] += trailVel[i * 3] * dt;
           trailPositions[i * 3 + 1] += trailVel[i * 3 + 1] * dt;
@@ -975,12 +1220,17 @@ export default function RitualScene({
 
     return () => {
       disposed = true;
+      controlsSyncRef.current = null;
       abortController.abort();
       gltfMixer?.stopAllAction();
       stop();
       observer.disconnect();
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("nolo:ritual-action", onRitualAction);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      renderer.domElement.removeEventListener("pointermove", onPointerMove);
       controls.removeEventListener("start", stopAutoRotate);
       controls.dispose();
       disposables.forEach((d) => d.dispose());

@@ -102,15 +102,24 @@ function makeNoiseTexture(opts: {
 export default function ForestScene({
   onReady,
   rain = false,
+  expanded = false,
 }: {
   onReady?: () => void;
   rain?: boolean;
+  expanded?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const rainRef = useRef(rain);
   rainRef.current = rain;
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  const controlsSyncRef = useRef<((isExpanded: boolean) => void) | null>(null);
+
+  useEffect(() => {
+    controlsSyncRef.current?.(expanded);
+  }, [expanded]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -126,7 +135,7 @@ export default function ForestScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isCoarse ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.45));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -165,7 +174,7 @@ export default function ForestScene({
       );
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.08;
     }
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -178,7 +187,14 @@ export default function ForestScene({
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.minPolarAngle = Math.PI * 0.15;
     controls.autoRotate = !prefersReducedMotion;
-    controls.autoRotateSpeed = 0.5;
+    controls.autoRotateSpeed = 0.45;
+    const syncControlsMode = (isExpanded: boolean) => {
+      controls.enableZoom = isExpanded;
+      controls.enabled = isExpanded || !isCoarse;
+      renderer.domElement.style.touchAction = isExpanded ? "none" : "pan-y";
+    };
+    controlsSyncRef.current = syncControlsMode;
+    syncControlsMode(expandedRef.current);
     const stopAutoRotate = () => {
       controls.autoRotate = false;
     };
@@ -926,48 +942,181 @@ export default function ForestScene({
     scene.add(rainPoints);
     let rainAmount = 0;
 
-    // ---------- Búho en su árbol ----------
+    // Textura suave para sombras de contacto ancladas al suelo del claro
+    const contactShadowTex = (() => {
+      const size = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const g = canvas.getContext("2d")!;
+      const grad = g.createRadialGradient(
+        size / 2, size / 2, size * 0.05,
+        size / 2, size / 2, size * 0.49
+      );
+      grad.addColorStop(0, "rgba(2, 5, 8, 0.78)");
+      grad.addColorStop(0.55, "rgba(2, 5, 8, 0.36)");
+      grad.addColorStop(1, "rgba(2, 5, 8, 0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return track(new THREE.CanvasTexture(canvas));
+    })();
+    const addContactShadow = (w: number, d: number, x: number, z: number, opacity = 0.72) => {
+      const mat = track(
+        new THREE.MeshBasicMaterial({
+          map: contactShadowTex,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+        })
+      );
+      const mesh = new THREE.Mesh(track(new THREE.PlaneGeometry(w, d)), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, 0.025, z);
+      scene.add(mesh);
+      return mesh;
+    };
+    addContactShadow(2.55, 2.55, 0, 0, 0.68);
+
+    // ---------- Pino antiguo organico y posadero del Buho centinela ----------
     const owl = new THREE.Group();
     const proceduralOwlBody = new THREE.Group();
     owl.add(proceduralOwlBody);
     const owlHead = new THREE.Group();
     const owlEyes: THREE.Sprite[] = [];
     const owlBlink = { next: 4, closing: 0 };
+    let owlMoonLight: THREE.PointLight | null = null;
     {
       const barkMat = track(
-        new THREE.MeshStandardMaterial({ map: barkTex, roughness: 1 })
+        new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.96 })
       );
-      const trunk = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.16, 0.24, 3.2, 6)),
+      // Tronco principal curvado en dos tramos con raices acampanadas en la base
+      const lowerTrunkCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(4.26, -0.08, -3.36),
+        new THREE.Vector3(4.19, 1.05, -3.28),
+        new THREE.Vector3(4.11, 2.15, -3.21),
+      ]);
+      const lowerTrunk = new THREE.Mesh(
+        track(new THREE.TubeGeometry(lowerTrunkCurve, 12, 0.22, 8, false)),
         barkMat
       );
-      trunk.position.set(4.15, 1.55, -3.25);
-      trunk.castShadow = shadowsOn;
-      scene.add(trunk);
-      const crown = new THREE.Mesh(
-        track(new THREE.ConeGeometry(1.1, 2.4, 7)),
-        track(
+      lowerTrunk.castShadow = shadowsOn;
+      lowerTrunk.receiveShadow = shadowsOn;
+      scene.add(lowerTrunk);
+
+      const upperTrunkCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(4.12, 2.05, -3.22),
+        new THREE.Vector3(4.06, 3.15, -3.17),
+        new THREE.Vector3(4.02, 4.35, -3.13),
+      ]);
+      const upperTrunk = new THREE.Mesh(
+        track(new THREE.TubeGeometry(upperTrunkCurve, 10, 0.145, 7, false)),
+        barkMat
+      );
+      upperTrunk.castShadow = shadowsOn;
+      scene.add(upperTrunk);
+
+      // Tres raices organicas emergiendo del suelo húmedo
+      for (const [rx, rz] of [
+        [-0.36, 0.24],
+        [0.32, 0.28],
+        [-0.14, -0.38],
+      ]) {
+        const rootCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(4.24, 0.42, -3.34),
+          new THREE.Vector3(4.24 + rx * 0.65, 0.14, -3.34 + rz * 0.65),
+          new THREE.Vector3(4.24 + rx * 1.25, -0.04, -3.34 + rz * 1.25),
+        ]);
+        const rootMesh = new THREE.Mesh(
+          track(new THREE.TubeGeometry(rootCurve, 6, 0.085, 6, false)),
+          barkMat
+        );
+        scene.add(rootMesh);
+      }
+
+      // Rama nudosa curva donde se posan las garras del buho (sin cilindros rectos a 90 grados)
+      const mainBoughCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(4.12, 1.84, -3.22),
+        new THREE.Vector3(3.74, 2.02, -3.02),
+        new THREE.Vector3(3.32, 2.08, -2.79),
+        new THREE.Vector3(2.98, 2.07, -2.61),
+        new THREE.Vector3(2.62, 2.15, -2.41),
+      ]);
+      const mainBough = new THREE.Mesh(
+        track(new THREE.TubeGeometry(mainBoughCurve, 16, 0.072, 7, false)),
+        barkMat
+      );
+      mainBough.castShadow = shadowsOn;
+      mainBough.receiveShadow = shadowsOn;
+      scene.add(mainBough);
+
+      // Ramificaciones secundarias y brotes de agujas en el extremo de la rama
+      const subTwigA = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(3.48, 2.05, -2.88),
+        new THREE.Vector3(3.26, 2.24, -3.08),
+        new THREE.Vector3(3.04, 2.38, -3.22),
+      ]);
+      scene.add(
+        new THREE.Mesh(track(new THREE.TubeGeometry(subTwigA, 7, 0.034, 5, false)), barkMat)
+      );
+      const subTwigB = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.74, 2.11, -2.48),
+        new THREE.Vector3(2.52, 2.02, -2.26),
+        new THREE.Vector3(2.36, 2.08, -2.12),
+      ]);
+      scene.add(
+        new THREE.Mesh(track(new THREE.TubeGeometry(subTwigB, 6, 0.028, 5, false)), barkMat)
+      );
+
+      // Copa estratificada de tres mantos irregulares de pino
+      const pineTiers = [
+        { r: 1.38, h: 1.55, y: 2.95, tint: 0x7f967f },
+        { r: 1.08, h: 1.45, y: 3.75, tint: 0x9fb59c },
+        { r: 0.74, h: 1.25, y: 4.5, tint: 0xc3d3be },
+      ];
+      for (const tier of pineTiers) {
+        const cGeo = track(new THREE.ConeGeometry(tier.r, tier.h, 10, 3));
+        const pos = cGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vz = pos.getZ(i);
+          if (Math.hypot(vx, vz) > 0.02) {
+            const wob = 1 + Math.sin(vx * 8.4 + vz * 6.7) * 0.11;
+            pos.setX(i, vx * wob);
+            pos.setZ(i, vz * wob);
+          }
+        }
+        cGeo.computeVertexNormals();
+        const cMat = track(
           new THREE.MeshStandardMaterial({
             map: foliageTex,
-            color: 0x9fb39a,
+            color: tier.tint,
             roughness: 1,
           })
-        )
+        );
+        const cone = new THREE.Mesh(cGeo, cMat);
+        cone.position.set(4.04, tier.y, -3.15);
+        cone.castShadow = shadowsOn;
+        scene.add(cone);
+      }
+      // Brotes de pino pequeños en las puntas de la rama del buho
+      const needleClusterMat = track(
+        new THREE.MeshStandardMaterial({ map: foliageTex, color: 0x8ea68c, roughness: 1 })
       );
-      crown.position.set(4.15, 4.05, -3.25);
-      crown.castShadow = shadowsOn;
-      scene.add(crown);
-      // Rama horizontal hacia el claro para que el buho sea visible de inmediato
-      const branch = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.05, 0.08, 1.35, 5)),
-        barkMat
-      );
-      branch.position.set(3.55, 2.02, -2.92);
-      branch.rotation.z = Math.PI / 2.15;
-      branch.rotation.y = 0.5;
-      scene.add(branch);
+      for (const [nx, ny, nz, ns] of [
+        [2.38, 2.12, -2.14, 0.28],
+        [3.02, 2.42, -3.23, 0.32],
+      ]) {
+        const tuft = new THREE.Mesh(
+          track(new THREE.DodecahedronGeometry(ns, 0)),
+          needleClusterMat
+        );
+        tuft.scale.set(1.2, 0.7, 1.1);
+        tuft.position.set(nx, ny, nz);
+        scene.add(tuft);
+      }
+      addContactShadow(1.6, 1.6, 4.2, -3.3, 0.6);
 
-      owl.position.set(3.12, 2.14, -2.7);
+      // Posicion exacta sobre el lomo curvo de la rama principal
+      owl.position.set(3.08, 2.13, -2.66);
       const owlMat = track(
         new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 })
       );
@@ -999,16 +1148,18 @@ export default function ForestScene({
       }
       owlHead.position.y = 0.2;
       proceduralOwlBody.add(owlHead);
-      // Mirando hacia la fogata
       owl.rotation.y = Math.atan2(-owl.position.x, -owl.position.z);
       scene.add(owl);
     }
 
-    // ---------- Ciervo a lo lejos ----------
+    // ---------- Ciervo en patrulla por el borde del claro ----------
     const deer = new THREE.Group();
     const proceduralDeerBody = new THREE.Group();
+    // Alinea la silueta procedural (+X) con el frente +Z del rig esqueletico
+    proceduralDeerBody.rotation.y = -Math.PI / 2;
     deer.add(proceduralDeerBody);
     const deerLegs: THREE.Mesh[] = [];
+    let stagMoonLight: THREE.PointLight | null = null;
     {
       const deerMat = track(
         new THREE.MeshStandardMaterial({ color: 0x131a24, roughness: 1 })
@@ -1056,16 +1207,27 @@ export default function ForestScene({
       }
       scene.add(deer);
     }
+    const deerShadow = addContactShadow(1.85, 0.98, -4.8, -3.4, 0.72);
 
     // ---------- Ancla Vulpes vigia al borde del claro ----------
     const vulpesGroup = new THREE.Group();
-    vulpesGroup.position.set(-2.5, 0, 1.85);
-    vulpesGroup.lookAt(0, 0.35, 0);
+    vulpesGroup.position.set(-2.45, 0, 1.85);
+    // Giro horizontal puro hacia la fogata para mantener las 4 patas apoyadas a nivel y=0
+    vulpesGroup.rotation.y = Math.atan2(
+      0 - vulpesGroup.position.x,
+      0 - vulpesGroup.position.z
+    );
     scene.add(vulpesGroup);
+    addContactShadow(1.12, 1.02, -2.45, 1.85, 0.74);
+    let foxEmberLight: THREE.PointLight | null = null;
 
-    // ---------- Carga opcional de modelos Meshy GLB desde /models/manifest.json ----------
+    // ---------- Carga de modelos Meshy GLB con rig esqueletico ----------
     let disposed = false;
     const gltfMixers: THREE.AnimationMixer[] = [];
+    let deerWalkAction: THREE.AnimationAction | null = null;
+    let deerAlertAction: THREE.AnimationAction | null = null;
+    let foxWatchAction: THREE.AnimationAction | null = null;
+    let owlWatchAction: THREE.AnimationAction | null = null;
     const abortController = new AbortController();
 
     (async () => {
@@ -1083,7 +1245,13 @@ export default function ForestScene({
           key: "fogata" | "ciervo" | "buho" | "vulpes",
           targetHeightOrWidth: number,
           useWidth: boolean,
-          onAttach: (root: THREE.Object3D, box: THREE.Box3, center: THREE.Vector3, scale: number) => void
+          onAttach: (
+            root: THREE.Object3D,
+            box: THREE.Box3,
+            center: THREE.Vector3,
+            scale: number,
+            animations: THREE.AnimationClip[]
+          ) => void
         ) => {
           const url = manifest?.[key];
           if (!url || disposed) return;
@@ -1107,14 +1275,16 @@ export default function ForestScene({
               const tuneForestPbr = (mat: THREE.Material) => {
                 track(mat);
                 if (mat instanceof THREE.MeshStandardMaterial) {
-                  mat.metalness = Math.min(mat.metalness ?? 0.16, 0.22);
-                  mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.62, 0.36, 0.85);
+                  mat.metalness = Math.min(mat.metalness ?? 0.14, 0.18);
+                  mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.64, 0.42, 0.86);
                   mat.needsUpdate = true;
                 }
               };
 
               modelRoot.traverse((child) => {
                 if (child instanceof THREE.Mesh) {
+                  // Evita recortes de frustum al deformar huesos en SkinnedMesh
+                  child.frustumCulled = false;
                   child.castShadow = shadowsOn;
                   child.receiveShadow = shadowsOn;
                   if (child.geometry) track(child.geometry);
@@ -1126,49 +1296,87 @@ export default function ForestScene({
                 }
               });
 
-              onAttach(modelRoot, box, center, scale);
-              if (gltf.animations && gltf.animations.length > 0) {
-                const mixer = new THREE.AnimationMixer(modelRoot);
-                mixer.clipAction(gltf.animations[0]).play();
-                gltfMixers.push(mixer);
-              }
+              onAttach(modelRoot, box, center, scale, gltf.animations ?? []);
             },
             undefined,
             () => {}
           );
         };
 
-        loadSlot("fogata", 2.15, true, (root, box, center, scale) => {
+        loadSlot("fogata", 2.15, true, (root, box, center, scale, animations) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
           proceduralCampfireGroup.visible = false;
           campfireRoot.add(root);
+          if (animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(root);
+            mixer.clipAction(animations[0]).play();
+            gltfMixers.push(mixer);
+          }
         });
 
-        loadSlot("ciervo", 2.45, false, (root, box, center, scale) => {
+        loadSlot("ciervo", 2.38, false, (root, box, center, scale, animations) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-          root.rotation.y = Math.PI / 2;
-          const stagMoon = new THREE.PointLight(0xb8d0ff, 9.5, 11, 1.5);
-          stagMoon.position.set(0.8, 3.0, 1.4);
-          deer.add(stagMoon);
+          // ciervo.glb ya esta pre-alineado hacia +Z en bind pose
+          root.rotation.y = 0;
+          stagMoonLight = new THREE.PointLight(0xb8d0ff, 9.5, 12, 1.5);
+          stagMoonLight.position.set(1.1, 3.1, 1.5);
+          deer.add(stagMoonLight);
           proceduralDeerBody.visible = false;
           deer.add(root);
+
+          if (animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(root);
+            const walkClip =
+              animations.find((c) => c.name === "Walk") ?? animations[0];
+            const alertClip = animations.find((c) => c.name === "Alert");
+            deerWalkAction = mixer.clipAction(walkClip);
+            deerWalkAction.setEffectiveWeight(1);
+            deerWalkAction.play();
+            if (alertClip) {
+              deerAlertAction = mixer.clipAction(alertClip);
+              deerAlertAction.setEffectiveWeight(0);
+              deerAlertAction.play();
+            }
+            gltfMixers.push(mixer);
+          }
         });
 
-        loadSlot("buho", 0.66, false, (root, box, center, scale) => {
-          root.position.set(-center.x * scale, -box.min.y * scale - 0.08, -center.z * scale);
-          const owlMoon = new THREE.PointLight(0xd2e0ff, 6.8, 6, 1.5);
-          owlMoon.position.set(-0.5, 0.7, 0.85);
-          owl.add(owlMoon);
+        loadSlot("buho", 0.66, false, (root, box, center, scale, animations) => {
+          // Asienta las garras exactamente sobre la corteza curva de la rama (r=0.072)
+          root.position.set(
+            -center.x * scale,
+            -box.min.y * scale - 0.045,
+            -center.z * scale
+          );
+          root.rotation.y = 0;
+          owlMoonLight = new THREE.PointLight(0xd2e0ff, 6.8, 6.5, 1.5);
+          owlMoonLight.position.set(-0.55, 0.72, 0.9);
+          owl.add(owlMoonLight);
           proceduralOwlBody.visible = false;
           owl.add(root);
+
+          if (animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(root);
+            owlWatchAction = mixer.clipAction(animations[0]);
+            owlWatchAction.play();
+            gltfMixers.push(mixer);
+          }
         });
 
-        loadSlot("vulpes", 1.02, false, (root, box, center, scale) => {
+        loadSlot("vulpes", 1.0, false, (root, box, center, scale, animations) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-          const foxEmber = new THREE.PointLight(0xff8c48, 5.2, 5, 1.6);
-          foxEmber.position.set(0.55, 0.95, 0.55);
-          vulpesGroup.add(foxEmber);
+          root.rotation.y = 0;
+          foxEmberLight = new THREE.PointLight(0xff944d, 5.6, 5.5, 1.55);
+          foxEmberLight.position.set(0.55, 0.98, 0.65);
+          vulpesGroup.add(foxEmberLight);
           vulpesGroup.add(root);
+
+          if (animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(root);
+            foxWatchAction = mixer.clipAction(animations[0]);
+            foxWatchAction.play();
+            gltfMixers.push(mixer);
+          }
         });
       } catch {
         // Mantiene geometria procedural si el navegador cancela o falla la carga
@@ -1201,7 +1409,6 @@ export default function ForestScene({
       () => new THREE.Vector3()
     );
     {
-      // "NOLO" en trazo grueso: legible incluso formado por puntos de humo
       const w = 240;
       const h = 72;
       const canvas = document.createElement("canvas");
@@ -1233,7 +1440,6 @@ export default function ForestScene({
     }
     const startWordSmoke = () => {
       if (wordTargets.length === 0 || wordState.phase !== "idle") return;
-      // Orienta el wordmark hacia la cámara (solo giro horizontal)
       const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
       right.y = 0;
       right.normalize();
@@ -1256,25 +1462,84 @@ export default function ForestScene({
       wordPoints.visible = true;
     };
 
-    // ---------- Avivar la fogata al tocarla ----------
+    // ---------- Interaccion 3D con Fogata, Vulpes, Ciervo y Buho ----------
     const stoke = { value: 0 };
-
     const sputter = { value: 0 };
+    let foxReactTimer = 0;
+    let owlReactTimer = 0;
+    let deerAlertTimer = 0;
 
-    // La fogata late con la música de la trilogía
+    const emitFeedback = (label: string) => {
+      window.dispatchEvent(
+        new CustomEvent("nolo:interaction-feedback", {
+          detail: { variant: "fogata", label },
+        })
+      );
+    };
+
+    const stokeFireRitual = () => {
+      stoke.value = 1;
+      foxReactTimer = Math.max(foxReactTimer, 1.8);
+      owlReactTimer = Math.max(owlReactTimer, 1.8);
+      for (let i = 0; i < SPARKS; i++) {
+        if (Math.random() < 0.65) resetSpark(i, true);
+      }
+      startWordSmoke();
+      window.dispatchEvent(new CustomEvent("nolo:fire-stoke"));
+      emitFeedback("Brasas avivadas · El humo traza el presagio");
+    };
+
     const onMusicBeat = () => {
       stoke.value = Math.max(stoke.value, 0.3);
     };
+    const onRitualAction = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ variant?: string }>).detail;
+      if (detail?.variant === "fogata") stokeFireRitual();
+    };
     window.addEventListener("nolo:music-beat", onMusicBeat);
+    window.addEventListener("nolo:ritual-action", onRitualAction);
+
     const raycaster = new THREE.Raycaster();
+    const hitboxMat = track(new THREE.MeshBasicMaterial({ visible: false }));
+
     const fireHitbox = new THREE.Mesh(
       track(new THREE.SphereGeometry(1.3, 8, 8)),
-      track(new THREE.MeshBasicMaterial({ visible: false }))
+      hitboxMat
     );
     fireHitbox.position.set(0, 0.8, 0);
     scene.add(fireHitbox);
 
+    const vulpesHitbox = new THREE.Mesh(
+      track(new THREE.SphereGeometry(0.75, 8, 8)),
+      hitboxMat
+    );
+    vulpesHitbox.position.set(0, 0.55, 0);
+    vulpesGroup.add(vulpesHitbox);
+
+    const deerHitbox = new THREE.Mesh(
+      track(new THREE.SphereGeometry(1.25, 8, 8)),
+      hitboxMat
+    );
+    deerHitbox.position.set(0, 1.25, 0);
+    deer.add(deerHitbox);
+
+    const owlHitbox = new THREE.Mesh(
+      track(new THREE.SphereGeometry(0.58, 8, 8)),
+      hitboxMat
+    );
+    owlHitbox.position.set(0, 0.28, 0);
+    owl.add(owlHitbox);
+
+    const interactiveTargets = [fireHitbox, vulpesHitbox, deerHitbox, owlHitbox];
+
     let downPos: { x: number; y: number; t: number } | null = null;
+    const getNdc = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
+        -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1
+      );
+    };
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY, t: performance.now() };
     };
@@ -1283,30 +1548,54 @@ export default function ForestScene({
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       const elapsed = performance.now() - downPos.t;
       downPos = null;
-      if (moved > 8 || elapsed > 350) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(
-        ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        -((e.clientY - rect.top) / rect.height) * 2 + 1
-      );
-      raycaster.setFromCamera(ndc, camera);
-      if (raycaster.intersectObject(fireHitbox).length > 0) {
-        stoke.value = 1;
-        for (let i = 0; i < SPARKS; i++) {
-          if (Math.random() < 0.6) resetSpark(i, true);
-        }
-        startWordSmoke();
-        window.dispatchEvent(new CustomEvent("nolo:fire-stoke"));
+      if (moved > 10 || elapsed > 400) return;
+
+      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
+      const hits = raycaster.intersectObjects(interactiveTargets, false);
+      if (hits.length === 0) return;
+      const hitObj = hits[0].object;
+
+      if (hitObj === fireHitbox) {
+        stokeFireRitual();
+      } else if (hitObj === vulpesHitbox) {
+        foxReactTimer = 2.8;
+        emitFeedback("Vulpes alerta · El vigia escucha el claro");
+      } else if (hitObj === deerHitbox) {
+        deerAlertTimer = 3.8;
+        emitFeedback("Ciervo en vigilia · Detiene su marcha ante el fuego");
+      } else if (hitObj === owlHitbox) {
+        owlReactTimer = 2.8;
+        emitFeedback("Buho centinela · Otea desde el pino antiguo");
       }
+    };
+    let lastHoverCheck = 0;
+    const onPointerMove = (e: PointerEvent) => {
+      const now = performance.now();
+      if (now - lastHoverCheck < 50) return;
+      lastHoverCheck = now;
+      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
+      const hit = raycaster.intersectObjects(interactiveTargets, false).length > 0;
+      renderer.domElement.style.cursor = hit ? "pointer" : "";
     };
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointerup", onPointerUp);
+    renderer.domElement.addEventListener("pointermove", onPointerMove);
 
     // ---------- Bucle de animación ----------
     const clock = new THREE.Clock();
     let raf = 0;
     let running = false;
     let notifiedReady = false;
+    let deerPatrolPhase = 0.25;
+    let deerAlertBlend = 0;
+    let deerHeading = 0;
+    let deerHeadingInit = false;
+
+    const lerpAngle = (from: number, to: number, alpha: number) => {
+      let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return from + diff * alpha;
+    };
 
     const animate = () => {
       raf = requestAnimationFrame(animate);
@@ -1314,9 +1603,95 @@ export default function ForestScene({
       const t = clock.elapsedTime;
 
       controls.update();
-      for (const mixer of gltfMixers) mixer.update(dt);
 
       stoke.value = Math.max(0, stoke.value - dt * 0.45);
+      foxReactTimer = Math.max(0, foxReactTimer - dt);
+      owlReactTimer = Math.max(0, owlReactTimer - dt);
+      deerAlertTimer = Math.max(0, deerAlertTimer - dt);
+
+      if (foxWatchAction) {
+        foxWatchAction.timeScale = 1 + (foxReactTimer > 0 ? 1.35 : 0);
+      }
+      if (owlWatchAction) {
+        owlWatchAction.timeScale = 1 + (owlReactTimer > 0 ? 1.55 : 0);
+      }
+      if (foxEmberLight) {
+        foxEmberLight.intensity = 5.6 + (foxReactTimer > 0 ? 4.8 : 0);
+      }
+      if (owlMoonLight) {
+        owlMoonLight.intensity = 6.8 + (owlReactTimer > 0 ? 5.2 : 0);
+      }
+      if (stagMoonLight) {
+        stagMoonLight.intensity = 9.5 + deerAlertBlend * 4.5;
+      }
+
+      // Patrulla natural del ciervo por el arco izquierdo del claro (fuera del humo central)
+      {
+        const getPatrolPos = (phase: number) => {
+          const phi = 2.58 + 0.42 * Math.sin(phase);
+          const rad = 5.85 + 0.35 * Math.sin(phi * 2.0);
+          return {
+            x: Math.cos(phi) * rad,
+            z: Math.sin(phi) * rad,
+          };
+        };
+
+        const prevPos = getPatrolPos(deerPatrolPhase);
+        // Al acercarse a los extremos del arco, el ciervo se detiene y entra en vigilia de forma natural
+        const nearTurnaround = Math.abs(Math.cos(deerPatrolPhase)) < 0.16;
+        if (nearTurnaround && deerAlertTimer <= 0) {
+          deerAlertTimer = 2.4;
+          // Empuja ligeramente la fase para salir del extremo al terminar la vigilia
+          deerPatrolPhase += 0.22;
+        }
+
+        const wantAlert = deerAlertTimer > 0 ? 1 : 0;
+        deerAlertBlend += (wantAlert - deerAlertBlend) * Math.min(1, dt * 3.4);
+
+        const moveWeight = Math.max(0, 1 - deerAlertBlend * 1.15);
+        deerPatrolPhase += dt * 0.34 * moveWeight;
+        const nextPos = getPatrolPos(deerPatrolPhase);
+
+        deer.position.set(nextPos.x, 0, nextPos.z);
+        deerShadow.position.set(nextPos.x, 0.025, nextPos.z);
+
+        const vx = (nextPos.x - prevPos.x) / Math.max(dt, 0.001);
+        const vz = (nextPos.z - prevPos.z) / Math.max(dt, 0.001);
+        const speed = Math.hypot(vx, vz);
+
+        const walkHeading =
+          speed > 0.02 ? Math.atan2(vx, vz) : deerHeading;
+        const fireHeading = Math.atan2(-nextPos.x, -nextPos.z);
+        const targetHeading =
+          deerAlertBlend > 0.55 ? fireHeading : walkHeading;
+
+        if (!deerHeadingInit) {
+          deerHeading = walkHeading;
+          deerHeadingInit = true;
+        } else {
+          deerHeading = lerpAngle(deerHeading, targetHeading, Math.min(1, dt * 3.2));
+        }
+        deer.rotation.y = deerHeading;
+        deerShadow.rotation.z = -deerHeading + Math.PI / 2;
+
+        // Sincronizacion entre velocidad real sobre el suelo y zancada esqueletica (cero patinaje)
+        if (deerWalkAction) {
+          deerWalkAction.setEffectiveWeight(1 - deerAlertBlend);
+          deerWalkAction.timeScale = THREE.MathUtils.clamp(speed / 0.78, 0.25, 1.45);
+        }
+        if (deerAlertAction) {
+          deerAlertAction.setEffectiveWeight(deerAlertBlend);
+        }
+
+        if (proceduralDeerBody.visible) {
+          const swing = (1 - deerAlertBlend) * Math.sin(t * 2.4) * 0.25;
+          deerLegs.forEach((leg, i) => {
+            leg.rotation.x = swing * (i % 2 === 0 ? 1 : -1);
+          });
+        }
+      }
+
+      for (const mixer of gltfMixers) mixer.update(dt);
 
       // Transición de lluvia y chisporroteo del fuego
       const rainTarget = rainRef.current ? 1 : 0;
@@ -1341,7 +1716,6 @@ export default function ForestScene({
       flameUniforms.uStoke.value = stoke.value;
       flameUniforms.uRain.value = rainAmount * (0.7 + sputter.value * 0.5);
 
-      // Luz del fuego: parpadeo natural + avivado − lluvia
       const stokeBoost =
         (1 + stoke.value * 0.7) *
         (1 - rainAmount * 0.35) *
@@ -1356,12 +1730,10 @@ export default function ForestScene({
       coalsMat.emissiveIntensity =
         (1.3 + Math.sin(t * 6.3) * 0.35 + Math.sin(t * 15.7) * 0.2) * stokeBoost;
 
-      // El humo gira lentamente
       for (const { mat, spin } of smokeMats) {
         mat.rotation += spin * dt;
       }
 
-      // Chispas que suben y se reinician
       for (let i = 0; i < SPARKS; i++) {
         sparkData[i * 4 + 3] += dt;
         if (sparkData[i * 4 + 3] > 1.6) {
@@ -1377,7 +1749,6 @@ export default function ForestScene({
       }
       sparkGeo.attributes.position.needsUpdate = true;
 
-      // Humo que asciende en espiral y se desvanece
       for (const { sprite, seed } of smokeSprites) {
         sprite.position.y += dt * (0.5 + seed * 0.4) * stokeBoost;
         if (sprite.position.y > 6) sprite.position.y = 1;
@@ -1387,7 +1758,6 @@ export default function ForestScene({
         sprite.scale.setScalar(0.7 + life * 2.4);
       }
 
-      // Niebla baja arrastrándose en círculos lentos
       for (const { sprite, seed, r } of mistSprites) {
         const a = t * 0.02 + seed;
         sprite.position.set(
@@ -1397,7 +1767,6 @@ export default function ForestScene({
         );
       }
 
-      // Luciérnagas errantes
       const fp = fireflyGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < FIREFLIES; i++) {
         fp.setXYZ(
@@ -1411,11 +1780,9 @@ export default function ForestScene({
       }
       fp.needsUpdate = true;
 
-      // Titileo sutil de estrellas (apagadas bajo la lluvia)
       starLayers[1].opacity =
         (0.75 + Math.sin(t * 2.1) * 0.2) * (1 - rainAmount * 0.85);
 
-      // Búho: giro de cabeza y parpadeo (o escucha leve si usa GLB)
       if (proceduralOwlBody.visible) {
         owlHead.rotation.y = Math.sin(t * 0.35) * 0.7 + Math.sin(t * 0.13) * 0.3;
         owlBlink.next -= dt;
@@ -1429,34 +1796,6 @@ export default function ForestScene({
         } else {
           for (const eye of owlEyes) eye.scale.set(0.045, 0.045, 1);
         }
-      } else {
-        owl.rotation.z = Math.sin(t * 0.6) * 0.04;
-      }
-
-      // Ciervo: paseo lento al borde del claro para ser claramente visible junto al fuego
-      {
-        const stroll = t * 0.1;
-        const grazing = Math.sin(t * 0.11) > 0.55;
-        deer.position.set(
-          -5.6 + Math.cos(stroll) * 1.8,
-          0,
-          -4.4 + Math.sin(stroll) * 1.6
-        );
-        deer.rotation.y = -stroll + Math.PI / 2 + Math.PI;
-        if (proceduralDeerBody.visible) {
-          const swing = grazing ? 0 : Math.sin(t * 2.2) * 0.25;
-          deerLegs.forEach((leg, i) => {
-            leg.rotation.x = swing * (i % 2 === 0 ? 1 : -1);
-          });
-        }
-        deer.rotation.z = grazing ? -0.08 : 0;
-      }
-
-      // Respira sutilmente el ancla Vulpes si tiene modelo cargado
-      if (vulpesGroup.children.length > 0) {
-        vulpesGroup.rotation.y =
-          Math.atan2(0 - vulpesGroup.position.x, 0 - vulpesGroup.position.z) +
-          Math.sin(t * 0.45) * 0.08;
       }
 
       // Humo del wordmark NOLO
@@ -1549,7 +1888,6 @@ export default function ForestScene({
       }
     };
 
-    // Solo renderizar cuando la sección está visible y la pestaña activa
     const observer = new IntersectionObserver(
       ([entry]) => (entry.isIntersecting ? start() : stop()),
       { threshold: 0.05 }
@@ -1578,6 +1916,7 @@ export default function ForestScene({
 
     return () => {
       disposed = true;
+      controlsSyncRef.current = null;
       abortController.abort();
       for (const mixer of gltfMixers) mixer.stopAllAction();
       stop();
@@ -1586,7 +1925,9 @@ export default function ForestScene({
       document.removeEventListener("visibilitychange", onVisibility);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      renderer.domElement.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("nolo:music-beat", onMusicBeat);
+      window.removeEventListener("nolo:ritual-action", onRitualAction);
       controls.removeEventListener("start", stopAutoRotate);
       controls.dispose();
       disposables.forEach((d) => d.dispose());

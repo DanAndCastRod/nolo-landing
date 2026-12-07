@@ -722,11 +722,13 @@
 .c-altar__canvas-wrap {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: pan-y;
 }
 
 .c-altar__canvas-wrap.is-interactive {
   pointer-events: auto;
+  touch-action: none;
 }
 
 .c-altar__curtain {
@@ -779,14 +781,51 @@
   pointer-events: auto;
 }
 
+.c-altar__top-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .c-altar__seal {
   padding: 5px 10px;
-  background: rgba(9, 10, 7, 0.8);
+  background: rgba(9, 10, 7, 0.82);
   border: 1px solid rgba(243, 225, 194, 0.28);
   font-family: var(--n-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.12em;
   color: var(--n-ivory);
+}
+
+.c-altar__feedback {
+  padding: 5px 10px;
+  background: rgba(16, 14, 10, 0.88);
+  border: 1px solid rgba(239, 100, 14, 0.55);
+  font-family: var(--n-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  color: var(--n-ivory);
+  animation: altar-feedback-in 220ms ease-out;
+}
+
+.c-altar--corcel .c-altar__feedback {
+  border-color: rgba(34, 184, 207, 0.62);
+}
+
+.c-altar--phoenix .c-altar__feedback {
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+@keyframes altar-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .c-altar__hint {
