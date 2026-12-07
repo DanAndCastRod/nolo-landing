@@ -1,42 +1,41 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Archivo,
-  Cinzel,
-  Permanent_Marker,
-  Sedgwick_Ave,
-  Special_Elite,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import "./codice.css";
 
-const permanentMarker = Permanent_Marker({
+const permanentMarker = localFont({
+  src: "./fonts/permanent-marker-latin.woff2",
   variable: "--font-permanent-marker",
-  subsets: ["latin"],
   weight: "400",
+  display: "swap",
 });
 
-const cinzel = Cinzel({
+const cinzel = localFont({
+  src: "./fonts/cinzel-variable-latin.woff2",
   variable: "--font-cinzel",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
-const specialElite = Special_Elite({
+const specialElite = localFont({
+  src: "./fonts/special-elite-latin.woff2",
   variable: "--font-special-elite",
-  subsets: ["latin"],
   weight: "400",
+  display: "swap",
 });
 
-const sedgwick = Sedgwick_Ave({
+const sedgwick = localFont({
+  src: "./fonts/sedgwick-ave-latin.woff2",
   variable: "--font-sedgwick",
-  subsets: ["latin"],
   weight: "400",
+  display: "swap",
 });
 
-const archivo = Archivo({
+const archivo = localFont({
+  src: "./fonts/archivo-variable-latin.woff2",
   variable: "--font-archivo",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
 const SITE_URL = "https://nolo.releven.cc";

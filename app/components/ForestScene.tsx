@@ -941,7 +941,7 @@ export default function ForestScene({
         track(new THREE.CylinderGeometry(0.16, 0.24, 3.2, 6)),
         barkMat
       );
-      trunk.position.set(7.4, 1.6, -6.4);
+      trunk.position.set(4.15, 1.55, -3.25);
       trunk.castShadow = shadowsOn;
       scene.add(trunk);
       const crown = new THREE.Mesh(
@@ -954,20 +954,20 @@ export default function ForestScene({
           })
         )
       );
-      crown.position.set(7.4, 4.2, -6.4);
+      crown.position.set(4.15, 4.05, -3.25);
       crown.castShadow = shadowsOn;
       scene.add(crown);
-      // Rama horizontal hacia el claro
+      // Rama horizontal hacia el claro para que el buho sea visible de inmediato
       const branch = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(0.045, 0.07, 1.3, 5)),
+        track(new THREE.CylinderGeometry(0.05, 0.08, 1.35, 5)),
         barkMat
       );
-      branch.position.set(6.8, 2.3, -6.05);
+      branch.position.set(3.55, 2.02, -2.92);
       branch.rotation.z = Math.PI / 2.15;
       branch.rotation.y = 0.5;
       scene.add(branch);
 
-      owl.position.set(6.35, 2.42, -5.8);
+      owl.position.set(3.12, 2.14, -2.7);
       const owlMat = track(
         new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 1 })
       );
@@ -1144,27 +1144,30 @@ export default function ForestScene({
           campfireRoot.add(root);
         });
 
-        loadSlot("ciervo", 2.25, false, (root, box, center, scale) => {
+        loadSlot("ciervo", 2.45, false, (root, box, center, scale) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
           root.rotation.y = Math.PI / 2;
-          const stagMoon = new THREE.PointLight(0x9fbaff, 3.6, 8, 1.6);
-          stagMoon.position.set(0.6, 2.8, 1.2);
+          const stagMoon = new THREE.PointLight(0xb8d0ff, 9.5, 11, 1.5);
+          stagMoon.position.set(0.8, 3.0, 1.4);
           deer.add(stagMoon);
           proceduralDeerBody.visible = false;
           deer.add(root);
         });
 
-        loadSlot("buho", 0.48, false, (root, box, center, scale) => {
-          root.position.set(-center.x * scale, -box.min.y * scale - 0.12, -center.z * scale);
-          const owlMoon = new THREE.PointLight(0xb8ccff, 2.2, 4, 1.6);
-          owlMoon.position.set(0.4, 0.6, 0.7);
+        loadSlot("buho", 0.66, false, (root, box, center, scale) => {
+          root.position.set(-center.x * scale, -box.min.y * scale - 0.08, -center.z * scale);
+          const owlMoon = new THREE.PointLight(0xd2e0ff, 6.8, 6, 1.5);
+          owlMoon.position.set(-0.5, 0.7, 0.85);
           owl.add(owlMoon);
           proceduralOwlBody.visible = false;
           owl.add(root);
         });
 
-        loadSlot("vulpes", 0.85, false, (root, box, center, scale) => {
+        loadSlot("vulpes", 1.02, false, (root, box, center, scale) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          const foxEmber = new THREE.PointLight(0xff8c48, 5.2, 5, 1.6);
+          foxEmber.position.set(0.55, 0.95, 0.55);
+          vulpesGroup.add(foxEmber);
           vulpesGroup.add(root);
         });
       } catch {
@@ -1430,14 +1433,14 @@ export default function ForestScene({
         owl.rotation.z = Math.sin(t * 0.6) * 0.04;
       }
 
-      // Ciervo: paseo lento entre los árboles, pastando a ratos
+      // Ciervo: paseo lento al borde del claro para ser claramente visible junto al fuego
       {
-        const stroll = t * 0.08;
-        const grazing = Math.sin(t * 0.11) > 0.45;
+        const stroll = t * 0.1;
+        const grazing = Math.sin(t * 0.11) > 0.55;
         deer.position.set(
-          -17 + Math.cos(stroll) * 3.5,
+          -5.6 + Math.cos(stroll) * 1.8,
           0,
-          -13 + Math.sin(stroll) * 3.5
+          -4.4 + Math.sin(stroll) * 1.6
         );
         deer.rotation.y = -stroll + Math.PI / 2 + Math.PI;
         if (proceduralDeerBody.visible) {
@@ -1446,7 +1449,7 @@ export default function ForestScene({
             leg.rotation.x = swing * (i % 2 === 0 ? 1 : -1);
           });
         }
-        deer.rotation.z = grazing ? -0.12 : 0;
+        deer.rotation.z = grazing ? -0.08 : 0;
       }
 
       // Respira sutilmente el ancla Vulpes si tiene modelo cargado

@@ -542,10 +542,10 @@ export default function RitualScene({
       proceduralHorseBody.add(tailFire);
 
       // Luz lunar rasante externa para esculpir la musculatura PBR del corcel
-      const horseKeyLight = new THREE.PointLight(0xaecaff, 11, 12, 1.6);
-      horseKeyLight.position.set(1.1, 2.5, 1.5);
+      const horseKeyLight = new THREE.PointLight(0xc2d8ff, 22, 16, 1.5);
+      horseKeyLight.position.set(1.2, 2.6, 1.6);
       horse.add(horseKeyLight);
-      const horseRimLight = new THREE.PointLight(0x5d8bff, 7, 10, 1.6);
+      const horseRimLight = new THREE.PointLight(0x6c9aff, 14, 14, 1.5);
       horseRimLight.position.set(-1.3, 1.8, -1.4);
       horse.add(horseRimLight);
 
@@ -801,7 +801,7 @@ export default function RitualScene({
             box.getSize(size);
             box.getCenter(center);
 
-            const targetSize = isCorcel ? 2.45 : 3.2;
+            const targetSize = isCorcel ? 2.95 : 3.65;
             const maxDim = Math.max(size.x, size.y, size.z, 0.001);
             const scale = targetSize / maxDim;
             root.scale.multiplyScalar(scale);
@@ -854,11 +854,11 @@ export default function RitualScene({
       gltfMixer?.update(dt);
 
       if (isCorcel) {
-        // Galope en círculo con fase de suspensión
-        const a = t * 0.42;
+        // Galope en círculo cercano al encuadre con fase de suspensión
+        const a = t * 0.42 + 0.8;
         const stride = t * 9;
-        const bounce = Math.abs(Math.sin(stride * 0.5)) * 0.2;
-        horse.position.set(Math.cos(a) * 6.5, bounce, Math.sin(a) * 6.5);
+        const bounce = Math.abs(Math.sin(stride * 0.5)) * 0.22;
+        horse.position.set(Math.cos(a) * 5.2, bounce, Math.sin(a) * 5.2);
         horse.rotation.y = -a + Math.PI / 2;
         horse.rotation.z = Math.sin(stride * 0.5) * 0.055;
         if (proceduralHorseBody.visible) {
