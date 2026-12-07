@@ -781,6 +781,14 @@
   pointer-events: auto;
 }
 
+.c-altar__top-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: min(560px, 78%);
+}
+
 .c-altar__top-meta {
   display: flex;
   flex-wrap: wrap;
@@ -809,12 +817,25 @@
   animation: altar-feedback-in 220ms ease-out;
 }
 
-.c-altar--corcel .c-altar__feedback {
-  border-color: rgba(34, 184, 207, 0.62);
+.c-altar__lore {
+  margin: 0;
+  padding: 6px 10px;
+  background: rgba(9, 10, 7, 0.84);
+  border-left: 2px solid rgba(239, 100, 14, 0.72);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: rgba(243, 225, 194, 0.92);
+  animation: altar-feedback-in 240ms ease-out;
 }
 
-.c-altar--phoenix .c-altar__feedback {
-  border-color: rgba(245, 158, 11, 0.65);
+.c-altar--corcel .c-altar__feedback,
+.c-altar--corcel .c-altar__lore {
+  border-color: rgba(34, 184, 207, 0.68);
+}
+
+.c-altar--phoenix .c-altar__feedback,
+.c-altar--phoenix .c-altar__lore {
+  border-color: rgba(245, 158, 11, 0.72);
 }
 
 @keyframes altar-feedback-in {
@@ -826,6 +847,43 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.c-altar__bottom-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.c-altar__focus-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.c-altar__focus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background: rgba(9, 10, 7, 0.82);
+  border: 1px solid rgba(243, 225, 194, 0.24);
+  font-family: var(--n-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(243, 225, 194, 0.82);
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
+}
+
+.c-altar__focus-pill:hover,
+.c-altar__focus-pill.is-active {
+  background: rgba(239, 100, 14, 0.22);
+  border-color: rgba(239, 100, 14, 0.85);
+  color: var(--n-ivory);
 }
 
 .c-altar__hint {
@@ -857,6 +915,171 @@
   height: 100%;
   aspect-ratio: auto;
   border: 0;
+}
+
+/* ---------- Disparador y Visor 360 del Bestiario ---------- */
+.c-bestiary-3d {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(26, 20, 14, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.c-bestiary-3d__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.c-bestiary-3d__pill {
+  padding: 4px 9px;
+  background: rgba(26, 20, 14, 0.08);
+  border: 1px solid rgba(26, 20, 14, 0.26);
+  font-family: var(--n-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1a140e;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.c-bestiary-3d__pill:hover {
+  background: #1a140e;
+  border-color: #1a140e;
+  color: var(--n-ivory);
+}
+
+.c-inspector {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.c-inspector__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 7, 10, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+.c-inspector__panel {
+  position: relative;
+  z-index: 2;
+  width: min(920px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  background: #0c0d0a;
+  border: 1px solid rgba(239, 100, 14, 0.45);
+  color: var(--n-ivory);
+  overflow: hidden;
+}
+
+.c-inspector__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(243, 225, 194, 0.14);
+}
+
+.c-inspector__title {
+  margin: 4px 0 0;
+  font-family: var(--n-serif);
+  font-size: 1.35rem;
+  color: var(--n-ivory);
+}
+
+.c-inspector__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(243, 225, 194, 0.1);
+}
+
+.c-inspector__tab {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid rgba(243, 225, 194, 0.22);
+  font-family: var(--n-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(243, 225, 194, 0.78);
+  cursor: pointer;
+}
+
+.c-inspector__tab.is-active,
+.c-inspector__tab:hover {
+  background: rgba(239, 100, 14, 0.24);
+  border-color: rgba(239, 100, 14, 0.85);
+  color: var(--n-ivory);
+}
+
+.c-inspector__stage-wrap {
+  position: relative;
+  width: 100%;
+  height: min(52vh, 440px);
+  background: #07080a;
+}
+
+.c-inspector__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.c-inspector__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 8, 10, 0.72);
+  font-family: var(--n-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--n-ivory);
+  pointer-events: none;
+}
+
+.c-inspector__foot {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid rgba(243, 225, 194, 0.14);
+}
+
+.c-inspector__lore {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(243, 225, 194, 0.88);
+}
+
+.c-inspector__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.c-inspector__moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* ---------- Borde SVG organico de papel quemado ---------- */

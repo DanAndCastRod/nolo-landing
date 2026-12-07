@@ -99,20 +99,26 @@ function makeNoiseTexture(opts: {
   return tex;
 }
 
+import type { WeatherMode } from "../lib/campfire-audio";
+
+export type ForestFocusTarget = "overview" | "fogata" | "vulpes" | "ciervo" | "buho";
+
 export default function ForestScene({
   onReady,
   rain = false,
+  weather,
   expanded = false,
 }: {
   onReady?: () => void;
   rain?: boolean;
+  weather?: WeatherMode;
   expanded?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
-  const rainRef = useRef(rain);
-  rainRef.current = rain;
+  const weatherRef = useRef<WeatherMode>(weather ?? (rain ? "rain" : "clear"));
+  weatherRef.current = weather ?? (rain ? "rain" : "clear");
   const expandedRef = useRef(expanded);
   expandedRef.current = expanded;
   const controlsSyncRef = useRef<((isExpanded: boolean) => void) | null>(null);
@@ -130,7 +136,7 @@ export default function ForestScene({
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    // ---------- Renderer / escena / cámara ----------
+    // ---------- Renderer / escena / camara ----------
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
@@ -155,13 +161,19 @@ export default function ForestScene({
     }
     container.appendChild(renderer.domElement);
 
-    // Bloom cinematográfico en desktop: el fuego y las luces resplandecen
+    // Bloom cinematografico en desktop: el fuego y las luces resplandecen
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x05080f);
+    const baseBgColor = new THREE.Color(0x05080f);
+    const stormBgColor = new THREE.Color(0x1b2b48);
+    scene.background = baseBgColor.clone();
     scene.fog = new THREE.FogExp2(0x0a1120, 0.026);
+
+    const stormFlashLight = new THREE.DirectionalLight(0xc2dcff, 0);
+    stormFlashLight.position.set(-14, 24, -18);
+    scene.add(stormFlashLight);
 
     const camera = new THREE.PerspectiveCamera(
       55,
@@ -190,7 +202,7 @@ export default function ForestScene({
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 3;
+    controls.minDistance = 2.6;
     controls.maxDistance = 12;
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.minPolarAngle = Math.PI * 0.15;
@@ -213,8 +225,10 @@ export default function ForestScene({
     };
     controlsSyncRef.current = syncControlsMode;
     syncControlsMode(expandedRef.current);
+    let userTookCamera = false;
     const stopAutoRotate = () => {
       controls.autoRotate = false;
+      userTookCamera = true;
     };
     controls.addEventListener("start", stopAutoRotate);
 
@@ -1488,15 +1502,105 @@ export default function ForestScene({
     let owlReactTimer = 0;
     let deerAlertTimer = 0;
 
-    const emitFeedback = (label: string) => {
+    const emitFeedback = (
+      label: string,
+      target?: ForestFocusTarget,
+      lore?: string
+    ) => {
       window.dispatchEvent(
         new CustomEvent("nolo:interaction-feedback", {
-          detail: { variant: "fogata", label },
+          detail: { variant: "fogata", target, label, lore },
         })
       );
     };
+    const emitSfx = (kind: "fire" | "fox" | "deer" | "owl" | "thunder") => {
+      window.dispatchEvent(
+        new CustomEvent("nolo:sfx", { detail: { variant: "fogata", kind } })
+      );
+    };
 
-    const stokeFireRitual = () => {
+    let activeFocus: ForestFocusTarget = "overview";
+    let camTransition = 0;
+    const camGoalPos = new THREE.Vector3(5.5, 2.8, 7);
+    const camGoalTarget = new THREE.Vector3(0, 1.1, 0);
+    let hoveredTarget: THREE.Object3D | null = null;
+
+    const LORE_BY_TARGET: Record<
+      Exclude<ForestFocusTarget, "overview">,
+      { label: string; lore: string }
+    > = {
+      fogata: {
+        label: "Brasas avivadas · El humo traza el presagio",
+        lore: "Rescoldo central del claro: madera humeda de cordillera que marca el pulso del primer acto.",
+      },
+      vulpes: {
+        label: "Vulpes alerta · El vigia escucha el claro",
+        lore: "Totem Aguara Guazu: custodia el limite entre el refugio nocturno y el fuego abierto.",
+      },
+      ciervo: {
+        label: "Ciervo en vigilia · Detiene su marcha ante el fuego",
+        lore: "Centinela de las veredas altas: ronda la linde del bosque y se detiene al sentir las brasas.",
+      },
+      buho: {
+        label: "Buho centinela · Otea desde el pino antiguo",
+        lore: "Vigila el claro desde las ramas altas; su ulular marca el ritmo nocturno del refugio.",
+      },
+    };
+
+    const setCameraFocus = (target: ForestFocusTarget, triggerReaction = true) => {
+      activeFocus = target;
+      userTookCamera = false;
+      controls.autoRotate = target === "overview" && !prefersReducedMotion;
+      camTransition = 1;
+
+      if (target === "overview") {
+        camGoalPos.set(5.5, 2.8, 7);
+        camGoalTarget.set(0, 1.1, 0);
+        emitFeedback("Vista abierta del claro nocturno", "overview");
+        return;
+      }
+
+      if (target === "fogata") {
+        camGoalPos.set(2.8, 1.85, 3.6);
+        camGoalTarget.set(0, 0.85, 0);
+        if (triggerReaction) stokeFireRitual(false);
+        return;
+      }
+
+      if (target === "vulpes") {
+        camGoalPos.set(-0.25, 1.38, 3.95);
+        camGoalTarget.set(vulpesGroup.position.x, 0.56, vulpesGroup.position.z);
+        if (triggerReaction) {
+          foxReactTimer = 3.6;
+          emitSfx("fox");
+          emitFeedback(LORE_BY_TARGET.vulpes.label, "vulpes", LORE_BY_TARGET.vulpes.lore);
+        }
+        return;
+      }
+
+      if (target === "ciervo") {
+        camGoalTarget.set(deer.position.x, 1.25, deer.position.z);
+        camGoalPos.set(deer.position.x + 3.4, 2.05, deer.position.z + 3.4);
+        if (triggerReaction) {
+          deerAlertTimer = 4.6;
+          emitSfx("deer");
+          emitFeedback(LORE_BY_TARGET.ciervo.label, "ciervo", LORE_BY_TARGET.ciervo.lore);
+        }
+        return;
+      }
+
+      if (target === "buho") {
+        camGoalTarget.set(owl.position.x, owl.position.y + 0.25, owl.position.z);
+        camGoalPos.set(owl.position.x - 1.95, owl.position.y + 0.48, owl.position.z + 2.35);
+        if (triggerReaction) {
+          owlReactTimer = 3.6;
+          emitSfx("owl");
+          emitFeedback(LORE_BY_TARGET.buho.label, "buho", LORE_BY_TARGET.buho.lore);
+        }
+      }
+    };
+
+    const stokeFireRitual = (focusFire = false) => {
       stoke.value = 1;
       foxReactTimer = Math.max(foxReactTimer, 1.8);
       owlReactTimer = Math.max(owlReactTimer, 1.8);
@@ -1505,18 +1609,79 @@ export default function ForestScene({
       }
       startWordSmoke();
       window.dispatchEvent(new CustomEvent("nolo:fire-stoke"));
-      emitFeedback("Brasas avivadas · El humo traza el presagio");
+      emitSfx("fire");
+      emitFeedback(LORE_BY_TARGET.fogata.label, "fogata", LORE_BY_TARGET.fogata.lore);
+      if (focusFire) {
+        activeFocus = "fogata";
+        userTookCamera = false;
+        camGoalPos.set(2.8, 1.85, 3.6);
+        camGoalTarget.set(0, 0.85, 0);
+        camTransition = 1;
+      }
     };
 
-    const onMusicBeat = () => {
-      stoke.value = Math.max(stoke.value, 0.3);
+    const onMusicBeat = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ album?: string; intensity?: number }>).detail;
+      const boost = detail?.album === "fogata" ? 0.45 : 0.26;
+      stoke.value = Math.max(stoke.value, boost * (detail?.intensity ?? 1));
     };
     const onRitualAction = (ev: Event) => {
       const detail = (ev as CustomEvent<{ variant?: string }>).detail;
-      if (detail?.variant === "fogata") stokeFireRitual();
+      if (detail?.variant === "fogata") stokeFireRitual(false);
+    };
+    const onFocusTarget = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ variant?: string; target?: ForestFocusTarget }>).detail;
+      if (detail?.variant === "fogata" && detail.target) {
+        setCameraFocus(detail.target, true);
+      }
     };
     window.addEventListener("nolo:music-beat", onMusicBeat);
     window.addEventListener("nolo:ritual-action", onRitualAction);
+    window.addEventListener("nolo:focus-target", onFocusTarget);
+
+    // ---------- Senales diegeticas sutiles en 3D (anillos de brasa / luna) ----------
+    const makeBeaconRing = (innerR: number, outerR: number, color: number) => {
+      const mat = track(
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.14,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      const mesh = new THREE.Mesh(track(new THREE.RingGeometry(innerR, outerR, 40)), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      return { mesh, mat };
+    };
+
+    const fireBeacon = makeBeaconRing(1.26, 1.36, 0xef640e);
+    fireBeacon.mesh.position.set(0, 0.04, 0);
+    scene.add(fireBeacon.mesh);
+
+    const vulpesBeacon = makeBeaconRing(0.56, 0.64, 0xf59e0b);
+    vulpesBeacon.mesh.position.set(0, 0.04, 0);
+    vulpesGroup.add(vulpesBeacon.mesh);
+
+    const deerBeacon = makeBeaconRing(0.92, 1.02, 0x8fb8ff);
+    deerBeacon.mesh.position.set(0, 0.04, 0);
+    deer.add(deerBeacon.mesh);
+
+    const owlBeaconMat = track(
+      new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: 0xbcd8ff,
+        transparent: true,
+        opacity: 0.18,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    const owlBeacon = new THREE.Sprite(owlBeaconMat);
+    owlBeacon.scale.setScalar(0.88);
+    owlBeacon.position.set(0, 0.34, 0);
+    owl.add(owlBeacon);
 
     const raycaster = new THREE.Raycaster();
     const hitboxMat = track(
@@ -1557,6 +1722,9 @@ export default function ForestScene({
 
     const interactiveTargets = [fireHitbox, vulpesHitbox, deerHitbox, owlHitbox];
     const projTmp = new THREE.Vector3();
+    const fireflyPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.35);
+    const pointerWorld = new THREE.Vector3(0, 1.35, 0);
+    let pointerWorldActive = false;
 
     let downPos: { x: number; y: number; t: number } | null = null;
     const pickTarget = (clientX: number, clientY: number): THREE.Object3D | null => {
@@ -1605,32 +1773,49 @@ export default function ForestScene({
       controls.autoRotate = false;
 
       if (hitObj === fireHitbox) {
-        stokeFireRitual();
+        setCameraFocus("fogata", true);
       } else if (hitObj === vulpesHitbox) {
-        foxReactTimer = 3.2;
-        emitFeedback("Vulpes alerta · El vigia escucha el claro");
+        setCameraFocus("vulpes", true);
       } else if (hitObj === deerHitbox) {
-        deerAlertTimer = 4.2;
-        emitFeedback("Ciervo en vigilia · Detiene su marcha ante el fuego");
+        setCameraFocus("ciervo", true);
       } else if (hitObj === owlHitbox) {
-        owlReactTimer = 3.2;
-        emitFeedback("Buho centinela · Otea desde el pino antiguo");
+        setCameraFocus("buho", true);
       }
     };
     let lastHoverCheck = 0;
     const onPointerMove = (e: PointerEvent) => {
       const now = performance.now();
-      if (now - lastHoverCheck < 50) return;
+      if (now - lastHoverCheck < 45) return;
       lastHoverCheck = now;
-      const hit = pickTarget(e.clientX, e.clientY) !== null;
-      if (hit) controls.autoRotate = false;
-      renderer.domElement.style.cursor = hit ? "pointer" : "";
+      const rect = renderer.domElement.getBoundingClientRect();
+      const w = Math.max(rect.width, 1);
+      const h = Math.max(rect.height, 1);
+      const localX = e.clientX - rect.left;
+      const localY = e.clientY - rect.top;
+      if (localX >= 0 && localY >= 0 && localX <= w && localY <= h) {
+        const ndc = new THREE.Vector2((localX / w) * 2 - 1, -(localY / h) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        if (raycaster.ray.intersectPlane(fireflyPlane, pointerWorld)) {
+          pointerWorld.x = THREE.MathUtils.clamp(pointerWorld.x, -7.5, 7.5);
+          pointerWorld.z = THREE.MathUtils.clamp(pointerWorld.z, -7.5, 7.5);
+          pointerWorldActive = true;
+        }
+      }
+      hoveredTarget = pickTarget(e.clientX, e.clientY);
+      if (hoveredTarget) controls.autoRotate = false;
+      renderer.domElement.style.cursor = hoveredTarget ? "pointer" : "";
+    };
+    const onPointerLeave = () => {
+      hoveredTarget = null;
+      pointerWorldActive = false;
+      renderer.domElement.style.cursor = "";
     };
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointerup", onPointerUp);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
+    renderer.domElement.addEventListener("pointerleave", onPointerLeave);
 
-    // ---------- Bucle de animación ----------
+    // ---------- Bucle de animacion ----------
     const clock = new THREE.Clock();
     let raf = 0;
     let softTimer = 0;
@@ -1640,6 +1825,8 @@ export default function ForestScene({
     let deerAlertBlend = 0;
     let deerHeading = 0;
     let deerHeadingInit = false;
+    let stormFlash = 0;
+    let nextStormFlash = 3.2;
     const foxBaseHeading = Math.atan2(
       0 - vulpesGroup.position.x,
       0 - vulpesGroup.position.z
@@ -1668,6 +1855,24 @@ export default function ForestScene({
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
+      // Interpolacion cinematografica suave al enfocar guardianes (cede si el usuario orbita)
+      if (!userTookCamera && camTransition > 0.01) {
+        if (activeFocus === "ciervo") {
+          camGoalTarget.set(deer.position.x, 1.25, deer.position.z);
+          camGoalPos.set(deer.position.x + 3.4, 2.05, deer.position.z + 3.4);
+        }
+        const k = Math.min(1, dt * 3.4);
+        camera.position.lerp(camGoalPos, k);
+        controls.target.lerp(camGoalTarget, k);
+        if (
+          activeFocus !== "ciervo" &&
+          camera.position.distanceTo(camGoalPos) < 0.06 &&
+          controls.target.distanceTo(camGoalTarget) < 0.04
+        ) {
+          camTransition = 0;
+        }
+      }
+
       controls.update();
 
       stoke.value = Math.max(0, stoke.value - dt * 0.45);
@@ -1682,7 +1887,7 @@ export default function ForestScene({
         owlWatchAction.timeScale = 1 + (owlReactTimer > 0 ? 1.85 : 0);
       }
       const foxTargetHeading =
-        foxReactTimer > 0
+        foxReactTimer > 0 || activeFocus === "vulpes"
           ? Math.atan2(
               camera.position.x - vulpesGroup.position.x,
               camera.position.z - vulpesGroup.position.z
@@ -1692,14 +1897,33 @@ export default function ForestScene({
       vulpesGroup.rotation.y = foxHeading;
 
       if (foxEmberLight) {
-        foxEmberLight.intensity = 5.6 + (foxReactTimer > 0 ? 9.5 : 0);
+        foxEmberLight.intensity = 5.6 + (foxReactTimer > 0 || activeFocus === "vulpes" ? 9.5 : 0);
       }
       if (owlMoonLight) {
-        owlMoonLight.intensity = 6.8 + (owlReactTimer > 0 ? 9.8 : 0);
+        owlMoonLight.intensity = 6.8 + (owlReactTimer > 0 || activeFocus === "buho" ? 9.8 : 0);
       }
       if (stagMoonLight) {
-        stagMoonLight.intensity = 9.5 + deerAlertBlend * 9.0;
+        stagMoonLight.intensity = 9.5 + (deerAlertBlend + (activeFocus === "ciervo" ? 0.5 : 0)) * 9.0;
       }
+
+      // Respiracion diegetica de los anillos interactivos
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.3);
+      const updateBeacon = (
+        mat: THREE.MeshBasicMaterial,
+        mesh: THREE.Mesh,
+        isActive: boolean,
+        isHover: boolean
+      ) => {
+        const targetOp = isHover ? 0.56 : isActive ? 0.42 : 0.1 + pulse * 0.07;
+        mat.opacity += (targetOp - mat.opacity) * Math.min(1, dt * 8);
+        const s = 1 + (isHover || isActive ? 0.07 : pulse * 0.03);
+        mesh.scale.set(s, s, 1);
+      };
+      updateBeacon(fireBeacon.mat, fireBeacon.mesh, activeFocus === "fogata", hoveredTarget === fireHitbox);
+      updateBeacon(vulpesBeacon.mat, vulpesBeacon.mesh, activeFocus === "vulpes", hoveredTarget === vulpesHitbox);
+      updateBeacon(deerBeacon.mat, deerBeacon.mesh, activeFocus === "ciervo", hoveredTarget === deerHitbox);
+      const owlTargetOp = hoveredTarget === owlHitbox ? 0.58 : activeFocus === "buho" ? 0.44 : 0.14 + pulse * 0.08;
+      owlBeaconMat.opacity += (owlTargetOp - owlBeaconMat.opacity) * Math.min(1, dt * 8);
 
       // Patrulla natural del ciervo por el arco izquierdo del claro (fuera del humo central)
       {
@@ -1713,11 +1937,9 @@ export default function ForestScene({
         };
 
         const prevPos = getPatrolPos(deerPatrolPhase);
-        // Al acercarse a los extremos del arco, el ciervo se detiene y entra en vigilia de forma natural
         const nearTurnaround = Math.abs(Math.cos(deerPatrolPhase)) < 0.16;
         if (nearTurnaround && deerAlertTimer <= 0) {
           deerAlertTimer = 2.4;
-          // Empuja ligeramente la fase para salir del extremo al terminar la vigilia
           deerPatrolPhase += 0.22;
         }
 
@@ -1750,7 +1972,6 @@ export default function ForestScene({
         deer.rotation.y = deerHeading;
         deerShadow.rotation.z = -deerHeading + Math.PI / 2;
 
-        // Sincronizacion entre velocidad real sobre el suelo y zancada esqueletica (cero patinaje)
         if (deerWalkAction) {
           deerWalkAction.setEffectiveWeight(1 - deerAlertBlend);
           deerWalkAction.timeScale = THREE.MathUtils.clamp(speed / 0.78, 0.25, 1.45);
@@ -1769,32 +1990,54 @@ export default function ForestScene({
 
       for (const mixer of gltfMixers) mixer.update(dt);
 
-      // Transición de lluvia y chisporroteo del fuego
-      const rainTarget = rainRef.current ? 1 : 0;
-      rainAmount += (rainTarget - rainAmount) * Math.min(1, dt * 0.8);
+      // Clima dinamico: Noche clara / Lluvia / Tormenta electrica
+      const weatherMode = weatherRef.current;
+      const rainTarget = weatherMode === "storm" ? 1.35 : weatherMode === "rain" ? 0.9 : 0;
+      rainAmount += (rainTarget - rainAmount) * Math.min(1, dt * 0.9);
+      const rainClamped = Math.min(1, rainAmount);
       rainPoints.visible = rainAmount > 0.02;
-      rainMat.opacity = 0.45 * rainAmount;
-      (scene.fog as THREE.FogExp2).density = 0.026 + rainAmount * 0.012;
-      starLayers[0].opacity = 0.85 * (1 - rainAmount * 0.85);
+      rainMat.opacity = Math.min(0.65, 0.45 * rainAmount);
+      (scene.fog as THREE.FogExp2).density = 0.026 + rainClamped * 0.014;
+      starLayers[0].opacity = 0.85 * (1 - rainClamped * 0.88);
       if (rainAmount > 0.02) {
+        const windDrift = weatherMode === "storm" ? -2.4 : -0.35;
         for (let i = 0; i < RAIN_N; i++) {
-          rainPositions[i * 3 + 1] -= rainSpeeds[i] * dt;
+          rainPositions[i * 3] += windDrift * dt;
+          rainPositions[i * 3 + 1] -= rainSpeeds[i] * (weatherMode === "storm" ? 1.35 : 1) * dt;
           if (rainPositions[i * 3 + 1] < 0) {
             rainPositions[i * 3 + 1] = 12;
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.sqrt(Math.random()) * 18;
+            rainPositions[i * 3] = Math.cos(a) * r;
+            rainPositions[i * 3 + 2] = Math.sin(a) * r;
           }
         }
         rainGeo.attributes.position.needsUpdate = true;
       }
       if (sputter.value > 0) sputter.value = Math.max(0, sputter.value - dt * 4);
-      if (rainAmount > 0.4 && Math.random() < dt * 1.5) sputter.value = 1;
+      if (rainAmount > 0.4 && Math.random() < dt * 1.6) sputter.value = 1;
+
+      if (weatherMode === "storm") {
+        nextStormFlash -= dt;
+        if (nextStormFlash <= 0) {
+          stormFlash = 1;
+          nextStormFlash = 4.2 + Math.random() * 5.5;
+          emitSfx("thunder");
+        }
+      }
+      stormFlash = Math.max(0, stormFlash - dt * 3.8);
+      stormFlashLight.intensity = stormFlash * stormFlash * 5.8;
+      if (scene.background instanceof THREE.Color) {
+        scene.background.copy(baseBgColor).lerp(stormBgColor, stormFlash * 0.65);
+      }
 
       flameUniforms.uTime.value = t;
       flameUniforms.uStoke.value = stoke.value;
-      flameUniforms.uRain.value = rainAmount * (0.7 + sputter.value * 0.5);
+      flameUniforms.uRain.value = rainClamped * (0.7 + sputter.value * 0.5);
 
       const stokeBoost =
         (1 + stoke.value * 0.7) *
-        (1 - rainAmount * 0.35) *
+        (1 - rainClamped * 0.35) *
         (1 - sputter.value * 0.4);
       fireLight.intensity =
         (30 + Math.sin(t * 11) * 3 + Math.sin(t * 23 + 1.3) * 2 + Math.random() * 2) *
@@ -1843,21 +2086,30 @@ export default function ForestScene({
         );
       }
 
+      // Luciernagas: un enjambre sutil acude hacia el cursor sobre el claro
       const fp = fireflyGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < FIREFLIES; i++) {
-        fp.setXYZ(
-          i,
-          fireflyPositions[i * 3] + Math.sin(t * 0.5 + fireflySeeds[i * 3]) * 0.9,
+        let fx = fireflyPositions[i * 3] + Math.sin(t * 0.5 + fireflySeeds[i * 3]) * 0.9;
+        let fy =
           fireflyPositions[i * 3 + 1] +
-            Math.sin(t * 0.9 + fireflySeeds[i * 3 + 1]) * 0.5,
-          fireflyPositions[i * 3 + 2] +
-            Math.cos(t * 0.4 + fireflySeeds[i * 3 + 2]) * 0.9
-        );
+          Math.sin(t * 0.9 + fireflySeeds[i * 3 + 1]) * 0.5;
+        let fz = fireflyPositions[i * 3 + 2] + Math.cos(t * 0.4 + fireflySeeds[i * 3 + 2]) * 0.9;
+        if (pointerWorldActive && i < 24) {
+          const orbitAng = t * 1.4 + i * 0.7;
+          const orbitRad = 0.45 + (i % 5) * 0.22;
+          const tx = pointerWorld.x + Math.cos(orbitAng) * orbitRad;
+          const ty = 1.15 + Math.sin(t * 2.1 + i) * 0.42;
+          const tz = pointerWorld.z + Math.sin(orbitAng) * orbitRad;
+          fx = THREE.MathUtils.lerp(fx, tx, 0.72);
+          fy = THREE.MathUtils.lerp(fy, ty, 0.72);
+          fz = THREE.MathUtils.lerp(fz, tz, 0.72);
+        }
+        fp.setXYZ(i, fx, fy, fz);
       }
       fp.needsUpdate = true;
 
       starLayers[1].opacity =
-        (0.75 + Math.sin(t * 2.1) * 0.2) * (1 - rainAmount * 0.85);
+        (0.75 + Math.sin(t * 2.1) * 0.2) * (1 - rainClamped * 0.85);
 
       if (proceduralOwlBody.visible) {
         owlHead.rotation.y = Math.sin(t * 0.35) * 0.7 + Math.sin(t * 0.13) * 0.3;
@@ -2003,8 +2255,10 @@ export default function ForestScene({
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
+      renderer.domElement.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("nolo:music-beat", onMusicBeat);
       window.removeEventListener("nolo:ritual-action", onRitualAction);
+      window.removeEventListener("nolo:focus-target", onFocusTarget);
       controls.removeEventListener("start", stopAutoRotate);
       controls.dispose();
       disposables.forEach((d) => d.dispose());

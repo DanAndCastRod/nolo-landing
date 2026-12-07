@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import BestiaryInspectorTrigger from "./components/BestiaryInspectorTrigger";
 import CodiceMotor from "./components/CodiceMotor";
 import FireCycleSection from "./components/FireCycleSection";
 import SiteNav from "./components/SiteNav";
@@ -191,6 +192,7 @@ export default function Home() {
                 <p>
                   Custodio del tránsito entre el refugio nocturno y el fuego abierto. Pieza matriz de identidad y lenguaje místico de Nolo Chaves.
                 </p>
+                <BestiaryInspectorTrigger />
               </div>
             </aside>
 
