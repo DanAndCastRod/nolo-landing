@@ -142,7 +142,7 @@ export default function ForestScene({
     );
     const isSoftwareGpu = /SwiftShader|llvmpipe|Software/i.test(gpuStr);
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, isSoftwareGpu ? 1 : 1.45)
+      isSoftwareGpu ? 0.68 : Math.min(window.devicePixelRatio, 1.45)
     );
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -201,11 +201,15 @@ export default function ForestScene({
       controls.enabled = isExpanded || !isCoarse;
       renderer.domElement.style.touchAction = isExpanded ? "none" : "pan-y";
       renderer.setPixelRatio(
-        Math.min(
-          window.devicePixelRatio,
-          isSoftwareGpu ? 1 : isExpanded ? 1.2 : 1.45
-        )
+        isSoftwareGpu
+          ? isExpanded
+            ? 0.55
+            : 0.68
+          : Math.min(window.devicePixelRatio, isExpanded ? 1.2 : 1.45)
       );
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) renderer.setSize(w, h);
     };
     controlsSyncRef.current = syncControlsMode;
     syncControlsMode(expandedRef.current);
@@ -1629,6 +1633,7 @@ export default function ForestScene({
     // ---------- Bucle de animación ----------
     const clock = new THREE.Clock();
     let raf = 0;
+    let softTimer = 0;
     let running = false;
     let notifiedReady = false;
     let deerPatrolPhase = 0.25;
@@ -1647,8 +1652,19 @@ export default function ForestScene({
       return from + diff * alpha;
     };
 
+    const scheduleNextFrame = () => {
+      if (!running) return;
+      if (isSoftwareGpu) {
+        softTimer = window.setTimeout(() => {
+          if (running) raf = requestAnimationFrame(animate);
+        }, 42);
+      } else {
+        raf = requestAnimationFrame(animate);
+      }
+    };
+
     const animate = () => {
-      raf = requestAnimationFrame(animate);
+      scheduleNextFrame();
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
@@ -1944,6 +1960,7 @@ export default function ForestScene({
     const stop = () => {
       if (running) {
         running = false;
+        window.clearTimeout(softTimer);
         cancelAnimationFrame(raf);
       }
     };
