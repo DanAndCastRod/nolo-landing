@@ -135,12 +135,20 @@ export default function ForestScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.45));
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const gpuStr = String(
+      dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+    );
+    const isSoftwareGpu = /SwiftShader|llvmpipe|Software/i.test(gpuStr);
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, isSoftwareGpu ? 1 : 1.45)
+    );
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    const shadowsOn = !isCoarse;
+    const shadowsOn = !isCoarse && !isSoftwareGpu;
     if (shadowsOn) {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -163,7 +171,7 @@ export default function ForestScene({
     );
     camera.position.set(5.5, 2.8, 7);
 
-    if (!isCoarse) {
+    if (!isCoarse && !isSoftwareGpu) {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
       bloomPass = new UnrealBloomPass(
@@ -187,11 +195,17 @@ export default function ForestScene({
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.minPolarAngle = Math.PI * 0.15;
     controls.autoRotate = !prefersReducedMotion;
-    controls.autoRotateSpeed = 0.45;
+    controls.autoRotateSpeed = 0.35;
     const syncControlsMode = (isExpanded: boolean) => {
       controls.enableZoom = isExpanded;
       controls.enabled = isExpanded || !isCoarse;
       renderer.domElement.style.touchAction = isExpanded ? "none" : "pan-y";
+      renderer.setPixelRatio(
+        Math.min(
+          window.devicePixelRatio,
+          isSoftwareGpu ? 1 : isExpanded ? 1.2 : 1.45
+        )
+      );
     };
     controlsSyncRef.current = syncControlsMode;
     syncControlsMode(expandedRef.current);
@@ -1284,9 +1298,10 @@ export default function ForestScene({
               modelRoot.traverse((child) => {
                 if (child instanceof THREE.Mesh) {
                   // Evita recortes de frustum al deformar huesos en SkinnedMesh
+                  // y evita multiplicar x6 la geometria en el cubemap de sombras de PointLight
                   child.frustumCulled = false;
-                  child.castShadow = shadowsOn;
-                  child.receiveShadow = shadowsOn;
+                  child.castShadow = false;
+                  child.receiveShadow = false;
                   if (child.geometry) track(child.geometry);
                   if (Array.isArray(child.material)) {
                     child.material.forEach(tuneForestPbr);
@@ -1500,46 +1515,77 @@ export default function ForestScene({
     window.addEventListener("nolo:ritual-action", onRitualAction);
 
     const raycaster = new THREE.Raycaster();
-    const hitboxMat = track(new THREE.MeshBasicMaterial({ visible: false }));
+    const hitboxMat = track(
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      })
+    );
 
     const fireHitbox = new THREE.Mesh(
-      track(new THREE.SphereGeometry(1.3, 8, 8)),
+      track(new THREE.SphereGeometry(1.35, 8, 8)),
       hitboxMat
     );
     fireHitbox.position.set(0, 0.8, 0);
     scene.add(fireHitbox);
 
     const vulpesHitbox = new THREE.Mesh(
-      track(new THREE.SphereGeometry(0.75, 8, 8)),
+      track(new THREE.SphereGeometry(0.92, 8, 8)),
       hitboxMat
     );
-    vulpesHitbox.position.set(0, 0.55, 0);
+    vulpesHitbox.position.set(0, 0.52, 0);
     vulpesGroup.add(vulpesHitbox);
 
     const deerHitbox = new THREE.Mesh(
-      track(new THREE.SphereGeometry(1.25, 8, 8)),
+      track(new THREE.SphereGeometry(1.45, 8, 8)),
       hitboxMat
     );
-    deerHitbox.position.set(0, 1.25, 0);
+    deerHitbox.position.set(0, 1.22, 0);
     deer.add(deerHitbox);
 
     const owlHitbox = new THREE.Mesh(
-      track(new THREE.SphereGeometry(0.58, 8, 8)),
+      track(new THREE.SphereGeometry(0.82, 8, 8)),
       hitboxMat
     );
-    owlHitbox.position.set(0, 0.28, 0);
+    owlHitbox.position.set(0, 0.3, 0);
     owl.add(owlHitbox);
 
     const interactiveTargets = [fireHitbox, vulpesHitbox, deerHitbox, owlHitbox];
+    const projTmp = new THREE.Vector3();
 
     let downPos: { x: number; y: number; t: number } | null = null;
-    const getNdc = (clientX: number, clientY: number) => {
+    const pickTarget = (clientX: number, clientY: number): THREE.Object3D | null => {
       const rect = renderer.domElement.getBoundingClientRect();
-      return new THREE.Vector2(
-        ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
-        -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1
-      );
+      const w = Math.max(rect.width, 1);
+      const h = Math.max(rect.height, 1);
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      if (localX < 0 || localY < 0 || localX > w || localY > h) return null;
+
+      scene.updateMatrixWorld(true);
+      const ndc = new THREE.Vector2((localX / w) * 2 - 1, -(localY / h) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(interactiveTargets, false);
+      if (hits.length > 0) return hits[0].object;
+
+      // Respaldo por proximidad proyectada en pantalla para blancos lejanos o en movimiento
+      let best: THREE.Object3D | null = null;
+      let bestDist = 78;
+      for (const target of interactiveTargets) {
+        target.getWorldPosition(projTmp).project(camera);
+        if (projTmp.z < -1 || projTmp.z > 1) continue;
+        const px = (projTmp.x * 0.5 + 0.5) * w;
+        const py = (-projTmp.y * 0.5 + 0.5) * h;
+        const dist = Math.hypot(px - localX, py - localY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = target;
+        }
+      }
+      return best;
     };
+
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY, t: performance.now() };
     };
@@ -1548,23 +1594,22 @@ export default function ForestScene({
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       const elapsed = performance.now() - downPos.t;
       downPos = null;
-      if (moved > 10 || elapsed > 400) return;
+      if (moved > 16 || elapsed > 800) return;
 
-      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
-      const hits = raycaster.intersectObjects(interactiveTargets, false);
-      if (hits.length === 0) return;
-      const hitObj = hits[0].object;
+      const hitObj = pickTarget(e.clientX, e.clientY);
+      if (!hitObj) return;
+      controls.autoRotate = false;
 
       if (hitObj === fireHitbox) {
         stokeFireRitual();
       } else if (hitObj === vulpesHitbox) {
-        foxReactTimer = 2.8;
+        foxReactTimer = 3.2;
         emitFeedback("Vulpes alerta · El vigia escucha el claro");
       } else if (hitObj === deerHitbox) {
-        deerAlertTimer = 3.8;
+        deerAlertTimer = 4.2;
         emitFeedback("Ciervo en vigilia · Detiene su marcha ante el fuego");
       } else if (hitObj === owlHitbox) {
-        owlReactTimer = 2.8;
+        owlReactTimer = 3.2;
         emitFeedback("Buho centinela · Otea desde el pino antiguo");
       }
     };
@@ -1573,8 +1618,8 @@ export default function ForestScene({
       const now = performance.now();
       if (now - lastHoverCheck < 50) return;
       lastHoverCheck = now;
-      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
-      const hit = raycaster.intersectObjects(interactiveTargets, false).length > 0;
+      const hit = pickTarget(e.clientX, e.clientY) !== null;
+      if (hit) controls.autoRotate = false;
       renderer.domElement.style.cursor = hit ? "pointer" : "";
     };
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
@@ -1590,6 +1635,11 @@ export default function ForestScene({
     let deerAlertBlend = 0;
     let deerHeading = 0;
     let deerHeadingInit = false;
+    const foxBaseHeading = Math.atan2(
+      0 - vulpesGroup.position.x,
+      0 - vulpesGroup.position.z
+    );
+    let foxHeading = foxBaseHeading;
 
     const lerpAngle = (from: number, to: number, alpha: number) => {
       let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -1610,19 +1660,29 @@ export default function ForestScene({
       deerAlertTimer = Math.max(0, deerAlertTimer - dt);
 
       if (foxWatchAction) {
-        foxWatchAction.timeScale = 1 + (foxReactTimer > 0 ? 1.35 : 0);
+        foxWatchAction.timeScale = 1 + (foxReactTimer > 0 ? 1.65 : 0);
       }
       if (owlWatchAction) {
-        owlWatchAction.timeScale = 1 + (owlReactTimer > 0 ? 1.55 : 0);
+        owlWatchAction.timeScale = 1 + (owlReactTimer > 0 ? 1.85 : 0);
       }
+      const foxTargetHeading =
+        foxReactTimer > 0
+          ? Math.atan2(
+              camera.position.x - vulpesGroup.position.x,
+              camera.position.z - vulpesGroup.position.z
+            )
+          : foxBaseHeading;
+      foxHeading = lerpAngle(foxHeading, foxTargetHeading, Math.min(1, dt * 3.8));
+      vulpesGroup.rotation.y = foxHeading;
+
       if (foxEmberLight) {
-        foxEmberLight.intensity = 5.6 + (foxReactTimer > 0 ? 4.8 : 0);
+        foxEmberLight.intensity = 5.6 + (foxReactTimer > 0 ? 9.5 : 0);
       }
       if (owlMoonLight) {
-        owlMoonLight.intensity = 6.8 + (owlReactTimer > 0 ? 5.2 : 0);
+        owlMoonLight.intensity = 6.8 + (owlReactTimer > 0 ? 9.8 : 0);
       }
       if (stagMoonLight) {
-        stagMoonLight.intensity = 9.5 + deerAlertBlend * 4.5;
+        stagMoonLight.intensity = 9.5 + deerAlertBlend * 9.0;
       }
 
       // Patrulla natural del ciervo por el arco izquierdo del claro (fuera del humo central)

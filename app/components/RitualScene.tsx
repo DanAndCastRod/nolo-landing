@@ -813,8 +813,14 @@ export default function RitualScene({
 
     // ---------- Hitbox 3D e interaccion tactil / clic + evento de altar ----------
     const creatureHitbox = new THREE.Mesh(
-      track(new THREE.SphereGeometry(isCorcel ? 1.25 : 1.75, 10, 10)),
-      track(new THREE.MeshBasicMaterial({ visible: false }))
+      track(new THREE.SphereGeometry(isCorcel ? 1.65 : 2.1, 10, 10)),
+      track(
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
+      )
     );
     if (isCorcel) {
       creatureHitbox.position.set(0, 1.05, 0);
@@ -826,6 +832,7 @@ export default function RitualScene({
 
     let boostAmount = 0;
     const tailWorldTmp = new THREE.Vector3();
+    const projTmp = new THREE.Vector3();
     const triggerCreatureSurge = () => {
       boostAmount = 1;
       if (isCorcel) {
@@ -875,12 +882,24 @@ export default function RitualScene({
 
     const raycaster = new THREE.Raycaster();
     let downPos: { x: number; y: number; t: number } | null = null;
-    const getNdc = (clientX: number, clientY: number) => {
+    const hitsCreature = (clientX: number, clientY: number): boolean => {
       const rect = renderer.domElement.getBoundingClientRect();
-      return new THREE.Vector2(
-        ((clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
-        -((clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1
-      );
+      const w = Math.max(rect.width, 1);
+      const h = Math.max(rect.height, 1);
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+      if (localX < 0 || localY < 0 || localX > w || localY > h) return false;
+
+      scene.updateMatrixWorld(true);
+      const ndc = new THREE.Vector2((localX / w) * 2 - 1, -(localY / h) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.intersectObject(creatureHitbox, false).length > 0) return true;
+
+      creatureHitbox.getWorldPosition(projTmp).project(camera);
+      if (projTmp.z < -1 || projTmp.z > 1) return false;
+      const px = (projTmp.x * 0.5 + 0.5) * w;
+      const py = (-projTmp.y * 0.5 + 0.5) * h;
+      return Math.hypot(px - localX, py - localY) < 120;
     };
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -890,9 +909,9 @@ export default function RitualScene({
       const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       const elapsed = performance.now() - downPos.t;
       downPos = null;
-      if (moved > 10 || elapsed > 400) return;
-      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
-      if (raycaster.intersectObject(creatureHitbox, false).length > 0) {
+      if (moved > 16 || elapsed > 800) return;
+      if (hitsCreature(e.clientX, e.clientY)) {
+        controls.autoRotate = false;
         triggerCreatureSurge();
       }
     };
@@ -901,8 +920,7 @@ export default function RitualScene({
       const now = performance.now();
       if (now - lastHoverCheck < 50) return;
       lastHoverCheck = now;
-      raycaster.setFromCamera(getNdc(e.clientX, e.clientY), camera);
-      const hit = raycaster.intersectObject(creatureHitbox, false).length > 0;
+      const hit = hitsCreature(e.clientX, e.clientY);
       renderer.domElement.style.cursor = hit ? "pointer" : "";
     };
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
