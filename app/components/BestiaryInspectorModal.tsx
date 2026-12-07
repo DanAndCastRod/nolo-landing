@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -384,7 +385,7 @@ export default function BestiaryInspectorModal({
     };
   }, [creatureId]);
 
-  return (
+  const modalMarkup = (
     <div
       className="c-inspector"
       role="dialog"
@@ -468,4 +469,7 @@ export default function BestiaryInspectorModal({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(modalMarkup, document.body);
 }

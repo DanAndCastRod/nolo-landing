@@ -955,7 +955,7 @@
 .c-inspector {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -980,6 +980,7 @@
   border: 1px solid rgba(239, 100, 14, 0.45);
   color: var(--n-ivory);
   overflow: hidden;
+  box-shadow: 0 32px 96px rgba(0, 0, 0, 0.78);
 }
 
 .c-inspector__head {
@@ -991,11 +992,11 @@
   border-bottom: 1px solid rgba(243, 225, 194, 0.14);
 }
 
-.c-inspector__title {
+.c-inspector__head .c-inspector__title {
   margin: 4px 0 0;
   font-family: var(--n-serif);
   font-size: 1.35rem;
-  color: var(--n-ivory);
+  color: #f3e1c2;
 }
 
 .c-inspector__tabs {
