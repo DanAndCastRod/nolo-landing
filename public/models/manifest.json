@@ -1,8 +1,8 @@
 {
-  "corcel": null,
-  "phoenix": null,
-  "fogata": null,
-  "ciervo": null,
-  "buho": null,
-  "vulpes": null
+  "corcel": "/models/corcel.glb",
+  "phoenix": "/models/phoenix.glb",
+  "fogata": "/models/fogata.glb",
+  "ciervo": "/models/ciervo.glb",
+  "buho": "/models/buho.glb",
+  "vulpes": "/models/vulpes.glb"
 }

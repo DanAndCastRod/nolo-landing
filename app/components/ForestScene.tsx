@@ -1104,15 +1104,24 @@ export default function ForestScene({
               const scale = targetHeightOrWidth / refDim;
               modelRoot.scale.multiplyScalar(scale);
 
+              const tuneForestPbr = (mat: THREE.Material) => {
+                track(mat);
+                if (mat instanceof THREE.MeshStandardMaterial) {
+                  mat.metalness = Math.min(mat.metalness ?? 0.16, 0.22);
+                  mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.62, 0.36, 0.85);
+                  mat.needsUpdate = true;
+                }
+              };
+
               modelRoot.traverse((child) => {
                 if (child instanceof THREE.Mesh) {
                   child.castShadow = shadowsOn;
                   child.receiveShadow = shadowsOn;
                   if (child.geometry) track(child.geometry);
                   if (Array.isArray(child.material)) {
-                    child.material.forEach((m) => track(m));
+                    child.material.forEach(tuneForestPbr);
                   } else if (child.material) {
-                    track(child.material);
+                    tuneForestPbr(child.material);
                   }
                 }
               });
@@ -1135,20 +1144,26 @@ export default function ForestScene({
           campfireRoot.add(root);
         });
 
-        loadSlot("ciervo", 2.15, false, (root, box, center, scale) => {
+        loadSlot("ciervo", 2.25, false, (root, box, center, scale) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
           root.rotation.y = Math.PI / 2;
+          const stagMoon = new THREE.PointLight(0x9fbaff, 3.6, 8, 1.6);
+          stagMoon.position.set(0.6, 2.8, 1.2);
+          deer.add(stagMoon);
           proceduralDeerBody.visible = false;
           deer.add(root);
         });
 
-        loadSlot("buho", 0.42, false, (root, box, center, scale) => {
-          root.position.set(-center.x * scale, -box.min.y * scale - 0.14, -center.z * scale);
+        loadSlot("buho", 0.48, false, (root, box, center, scale) => {
+          root.position.set(-center.x * scale, -box.min.y * scale - 0.12, -center.z * scale);
+          const owlMoon = new THREE.PointLight(0xb8ccff, 2.2, 4, 1.6);
+          owlMoon.position.set(0.4, 0.6, 0.7);
+          owl.add(owlMoon);
           proceduralOwlBody.visible = false;
           owl.add(root);
         });
 
-        loadSlot("vulpes", 0.78, false, (root, box, center, scale) => {
+        loadSlot("vulpes", 0.85, false, (root, box, center, scale) => {
           root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
           vulpesGroup.add(root);
         });

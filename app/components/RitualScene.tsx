@@ -534,12 +534,20 @@ export default function RitualScene({
       const mane = new THREE.Mesh(maneGeo, blueFire);
       mane.position.set(0.62, 1.78, 0);
       mane.rotation.z = 2.25;
-      horse.add(mane);
+      proceduralHorseBody.add(mane);
       const tailFireGeo = track(new THREE.PlaneGeometry(0.4, 1.3, 1, 8));
       const tailFire = new THREE.Mesh(tailFireGeo, blueFire);
       tailFire.position.set(-1.0, 0.9, 0);
       tailFire.rotation.z = 2.7;
-      horse.add(tailFire);
+      proceduralHorseBody.add(tailFire);
+
+      // Luz lunar rasante externa para esculpir la musculatura PBR del corcel
+      const horseKeyLight = new THREE.PointLight(0xaecaff, 11, 12, 1.6);
+      horseKeyLight.position.set(1.1, 2.5, 1.5);
+      horse.add(horseKeyLight);
+      const horseRimLight = new THREE.PointLight(0x5d8bff, 7, 10, 1.6);
+      horseRimLight.position.set(-1.3, 1.8, -1.4);
+      horse.add(horseRimLight);
 
       horse.scale.setScalar(1.5);
       scene.add(horse);
@@ -683,11 +691,16 @@ export default function RitualScene({
           })
         )
       );
-      glow.scale.setScalar(3.2);
-      (glow.material as THREE.SpriteMaterial).opacity = 0.22;
+      glow.scale.setScalar(3.4);
+      (glow.material as THREE.SpriteMaterial).opacity = 0.24;
       bird.add(glow);
-      birdLight = new THREE.PointLight(0xff8c3a, 14, 30, 2);
+      // Posicionada fuera de la malla cerrada para iluminar el plumaje PBR del fenix
+      birdLight = new THREE.PointLight(0xff8c3a, 18, 32, 1.7);
+      birdLight.position.set(1.1, 1.5, 1.4);
       bird.add(birdLight);
+      const birdUnderLight = new THREE.PointLight(0xff4d1a, 11, 20, 1.7);
+      birdUnderLight.position.set(-0.9, -1.2, -0.9);
+      bird.add(birdUnderLight);
       scene.add(bird);
 
       // Rocas oscuras del páramo
@@ -762,13 +775,23 @@ export default function RitualScene({
           (gltf) => {
             if (disposed) return;
             const root = gltf.scene;
+            const tunePbrMat = (mat: THREE.Material) => {
+              track(mat);
+              if (mat instanceof THREE.MeshStandardMaterial) {
+                mat.metalness = Math.min(mat.metalness ?? 0.18, 0.22);
+                mat.roughness = THREE.MathUtils.clamp(mat.roughness ?? 0.55, 0.34, 0.78);
+                mat.emissive = new THREE.Color(isCorcel ? 0x0b162c : 0x3a1204);
+                mat.emissiveIntensity = isCorcel ? 0.26 : 0.34;
+                mat.needsUpdate = true;
+              }
+            };
             root.traverse((child) => {
               if (child instanceof THREE.Mesh) {
                 if (child.geometry) track(child.geometry);
                 if (Array.isArray(child.material)) {
-                  child.material.forEach((m) => track(m));
+                  child.material.forEach(tunePbrMat);
                 } else if (child.material) {
-                  track(child.material);
+                  tunePbrMat(child.material);
                 }
               }
             });
@@ -778,7 +801,7 @@ export default function RitualScene({
             box.getSize(size);
             box.getCenter(center);
 
-            const targetSize = isCorcel ? 2.45 : 3.0;
+            const targetSize = isCorcel ? 2.45 : 3.2;
             const maxDim = Math.max(size.x, size.y, size.z, 0.001);
             const scale = targetSize / maxDim;
             root.scale.multiplyScalar(scale);
@@ -789,7 +812,6 @@ export default function RitualScene({
                 -box.min.y * scale,
                 -center.z * scale
               );
-              // Alinea frente +X si el modelo exportado mira hacia +Z
               root.rotation.y = Math.PI / 2;
               proceduralHorseBody.visible = false;
               horse.add(root);
