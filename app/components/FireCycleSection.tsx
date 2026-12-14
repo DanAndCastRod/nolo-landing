@@ -72,7 +72,7 @@ const CHAPTERS: Chapter[] = [
     subtitle: "Renacer",
     quote: "“Morir para volver a encender las alas. Oro líquido.”",
     loreNote:
-      "Culminación del ciclo entre ceniza blanca y marfil cálido: la llama alza vuelo sobre la noche.",
+      "Culminación del ciclo entre ceniza blanca y piedra ceniza: la llama alza vuelo sobre la noche.",
     cover: "/assets/phoenix_portada.png",
     coverWidth: 172,
     coverHeight: 173,

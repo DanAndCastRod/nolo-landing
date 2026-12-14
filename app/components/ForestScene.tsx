@@ -1531,18 +1531,18 @@ export default function ForestScene({
     > = {
       fogata: {
         label: "Brasas avivadas · El humo traza el presagio",
-        lore: "Rescoldo central del claro: madera humeda de cordillera que marca el pulso del primer acto.",
+        lore: "Rescoldo central del claro: madera húmeda de cordillera que marca el pulso del primer acto.",
       },
       vulpes: {
-        label: "Vulpes alerta · El vigia escucha el claro",
-        lore: "Totem Aguara Guazu: custodia el limite entre el refugio nocturno y el fuego abierto.",
+        label: "Vulpes alerta · El vigía escucha el claro",
+        lore: "Tótem Aguará Guazú: custodia el límite entre el refugio nocturno y el fuego abierto.",
       },
       ciervo: {
         label: "Ciervo en vigilia · Detiene su marcha ante el fuego",
         lore: "Centinela de las veredas altas: ronda la linde del bosque y se detiene al sentir las brasas.",
       },
       buho: {
-        label: "Buho centinela · Otea desde el pino antiguo",
+        label: "Búho centinela · Otea desde el pino antiguo",
         lore: "Vigila el claro desde las ramas altas; su ulular marca el ritmo nocturno del refugio.",
       },
     };

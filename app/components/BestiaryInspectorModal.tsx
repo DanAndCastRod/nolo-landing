@@ -25,10 +25,10 @@ export const BESTIARY_CREATURES: Record<
 > = {
   vulpes: {
     id: "vulpes",
-    name: "Vulpes (Aguara Guazu)",
-    role: "TOTEM CENTRAL · EL GUARDIAN",
+    name: "Vulpes (Aguará Guazú)",
+    role: "TÓTEM CENTRAL · EL GUARDIÁN",
     act: "Acto I · Fogata",
-    lore: "Custodio del transito entre el refugio nocturno y el fuego abierto. Observa el claro con el oido alerta al crepitar de las brasas.",
+    lore: "Custodio del tránsito entre el refugio nocturno y el fuego abierto. Observa el claro con el oído alerta al crepitar de las brasas.",
     modelKey: "vulpes",
     targetSize: 2.35,
     camPos: [2.4, 1.35, 3.1],
@@ -38,15 +38,15 @@ export const BESTIARY_CREATURES: Record<
     name: "Ciervo de Cordillera",
     role: "CENTINELA DEL BOSQUE",
     act: "Acto I · Fogata",
-    lore: "Recorre la linde de los pinos a 1900 m.s.n.m. y detiene su paso en vigilia cuando el humo se alza sobre la montana.",
+    lore: "Recorre la linde de los pinos a 1900 m.s.n.m. y detiene su paso en vigilia cuando el humo se alza sobre la montaña.",
     modelKey: "ciervo",
     targetSize: 2.85,
     camPos: [3.2, 1.55, 3.2],
   },
   buho: {
     id: "buho",
-    name: "Buho Centinela",
-    role: "VIGIA DE RAMA ALTA",
+    name: "Búho Centinela",
+    role: "VIGÍA DE RAMA ALTA",
     act: "Acto I · Fogata",
     lore: "Anclado en la rama curva del pino antiguo, marca el pulso silencioso de la noche antes de que estalle la tormenta.",
     modelKey: "buho",
@@ -56,22 +56,22 @@ export const BESTIARY_CREATURES: Record<
   corcel: {
     id: "corcel",
     name: "Corcel en Penumbra",
-    role: "PULSO ELECTRICO · LA BATALLA",
+    role: "PULSO ELÉCTRICO · LA BATALLA",
     act: "Acto II · Corcel",
-    lore: "Resistencia pura en galope continuo bajo luna llena y relampagos cobalto: avanzar aun cuando el camino arde.",
+    lore: "Resistencia pura en galope continuo bajo luna llena y relámpagos cobalto: avanzar aún cuando el camino arde.",
     modelKey: "corcel",
     targetSize: 2.95,
     camPos: [3.3, 1.45, 3.3],
   },
   phoenix: {
     id: "phoenix",
-    name: "Phoenix de Oro Liquido",
+    name: "Phoenix de Oro Líquido",
     role: "RENACIMIENTO · CENIZA Y FUEGO",
     act: "Acto III · Phoenix",
-    lore: "Culminacion del ciclo: alas abiertas en vuelo rasante sobre el paramo incandescente dejando una estela viva de brasas.",
+    lore: "Culminación del ciclo: alas abiertas en vuelo rasante sobre el páramo incandescente dejando una estela viva de brasas.",
     modelKey: "phoenix",
-    targetSize: 3.1,
-    camPos: [3.1, 1.35, 3.5],
+    targetSize: 2.72,
+    camPos: [3.25, 1.45, 3.75],
   },
 };
 
@@ -84,15 +84,17 @@ const LIGHT_MOODS: Record<
     hemiGround: number;
     keyCol: number;
     rimCol: number;
+    fillCol: number;
   }
 > = {
   brasa: {
     label: "Brasa",
     bg: 0x0b0806,
     hemiSky: 0xffc68f,
-    hemiGround: 0x261108,
+    hemiGround: 0x3d1c0c,
     keyCol: 0xffa65c,
     rimCol: 0xef640e,
+    fillCol: 0xff9e5e,
   },
   luna: {
     label: "Luna",
@@ -101,14 +103,16 @@ const LIGHT_MOODS: Record<
     hemiGround: 0x0c1428,
     keyCol: 0xd4e4ff,
     rimCol: 0x38bdf8,
+    fillCol: 0x7dd3fc,
   },
   ceniza: {
     label: "Ceniza",
-    bg: 0x100f0d,
-    hemiSky: 0xf3e1c2,
-    hemiGround: 0x221d18,
-    keyCol: 0xfff1d6,
-    rimCol: 0xd9a05b,
+    bg: 0x0e1013,
+    hemiSky: 0xeceef2,
+    hemiGround: 0x1e242c,
+    keyCol: 0xf1f3f6,
+    rimCol: 0x94a3b8,
+    fillCol: 0xe2e8f0,
   },
 };
 
@@ -220,6 +224,9 @@ export default function BestiaryInspectorModal({
     const rimLight = new THREE.DirectionalLight(mCfg.rimCol, 1.6);
     rimLight.position.set(-4.5, 3.2, -4.0);
     scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(mCfg.fillCol, 1.25);
+    fillLight.position.set(0.4, 1.6, 4.4);
+    scene.add(fillLight);
 
     applyMoodRef.current = (nextMood: LightMood) => {
       const cfg = LIGHT_MOODS[nextMood];
@@ -228,6 +235,7 @@ export default function BestiaryInspectorModal({
       hemi.groundColor.setHex(cfg.hemiGround);
       keyLight.color.setHex(cfg.keyCol);
       rimLight.color.setHex(cfg.rimCol);
+      fillLight.color.setHex(cfg.fillCol);
     };
 
     const disposables: { dispose: () => void }[] = [];
@@ -450,7 +458,7 @@ export default function BestiaryInspectorModal({
               <RotateCcw size={14} />
               <span>Centrar 360</span>
             </button>
-            <div className="c-inspector__moods" role="group" aria-label="Iluminacion del visor">
+            <div className="c-inspector__moods" role="group" aria-label="Iluminación del visor">
               {(Object.keys(LIGHT_MOODS) as LightMood[]).map((m) => (
                 <button
                   key={m}

@@ -30,7 +30,7 @@ const FOREST_FOCUS_ITEMS: { id: ForestFocusTarget; label: string }[] = [
   { id: "fogata", label: "Fogata" },
   { id: "vulpes", label: "Vulpes" },
   { id: "ciervo", label: "Ciervo" },
-  { id: "buho", label: "Buho" },
+  { id: "buho", label: "Búho" },
 ];
 
 const WEATHER_ORDER: WeatherMode[] = ["clear", "rain", "storm"];
@@ -62,8 +62,8 @@ const ALTAR_META: Record<
     loading: "Encendiendo las brasas...",
     accentClass: "c-altar--fogata",
     actionLabel: "Avivar fuego",
-    inlineHint: "Toca los guardianes o guia las luciernagas con el cursor",
-    expandedHint: "Arrastra para girar · Rueda para acercar · Enfoca cada guardian del claro",
+    inlineHint: "Toca los guardianes o guía las luciérnagas con el cursor",
+    expandedHint: "Arrastra para girar · Rueda para acercar · Enfoca cada guardián del claro",
     Icon: Flame,
     ActionIcon: Flame,
   },
@@ -74,8 +74,8 @@ const ALTAR_META: Record<
     loading: "Convocando al corcel...",
     accentClass: "c-altar--corcel",
     actionLabel: "Espolear galope",
-    inlineHint: "Toca al corcel para espolear · Toca la llanura para invocar relampagos",
-    expandedHint: "Arrastra para rodear · Toca el suelo para relampagos · Activa Seguir Corcel",
+    inlineHint: "Toca al corcel para espolear · Toca la llanura para invocar relámpagos",
+    expandedHint: "Arrastra para rodear · Toca el suelo para relámpagos · Activa Seguir Corcel",
     Icon: Moon,
     ActionIcon: Wind,
   },
@@ -272,12 +272,12 @@ export default function RitualAltar({ variant }: { variant: RitualVariant }) {
     setWeather(next);
     audioRef.current?.setWeather(next);
     setFeedback({
-      label: `Atmosfera · ${WEATHER_LABEL[next]}`,
+      label: `Atmósfera · ${WEATHER_LABEL[next]}`,
       lore:
         next === "storm"
-          ? "Tormenta electrica en la cordillera: relampagos y viento sobre el claro."
+          ? "Tormenta eléctrica en la cordillera: relámpagos y viento sobre el claro."
           : next === "rain"
-            ? "Lluvia fina cayendo sobre las brasas humedas."
+            ? "Lluvia fina cayendo sobre las brasas húmedas."
             : "Cielo despejado bajo las estrellas de Pereira.",
     });
     if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);

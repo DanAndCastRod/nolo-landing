@@ -160,7 +160,7 @@ export default function Home() {
         {/* El Ciclo del Fuego: 3 Actos en Doble Pliego con Altar 3D */}
         <FireCycleSection />
 
-        {/* Borde irregular de papel quemado hacia pergamino marfil */}
+        {/* Borde irregular de papel quemado hacia piedra ceniza */}
         <div className="c-parchment-edge" aria-hidden="true">
           <svg viewBox="0 0 1440 60" preserveAspectRatio="none">
             <path
@@ -168,13 +168,13 @@ export default function Home() {
               d="M0,18 L90,34 L175,14 L270,38 L360,16 L470,42 L580,18 L690,36 L810,12 L920,40 L1035,16 L1150,38 L1260,14 L1355,34 L1440,20 L1440,60 L0,60 Z"
             />
             <path
-              fill="#F3E1C2"
+              fill="#ECEEF2"
               d="M0,30 L85,44 L175,24 L270,48 L360,26 L470,50 L580,28 L690,46 L810,22 L920,48 L1035,28 L1150,48 L1260,24 L1355,44 L1440,30 L1440,60 L0,60 Z"
             />
           </svg>
         </div>
 
-        {/* Bestiario y Prensa sobre Pergamino Marfil (#F3E1C2) */}
+        {/* Bestiario y Prensa sobre Piedra Ceniza (#ECEEF2) */}
         <section className="c-bestiary" id="bestiario" data-chapter="3" data-paper="1" aria-labelledby="bestiario-t">
           <div id="prensa" className="c-wrap c-bestiary__grid">
             <aside className="c-totem" aria-label="Lámina central Vulpes del Bestiario">
@@ -357,13 +357,80 @@ export default function Home() {
           </div>
 
           <div className="c-footer__base">
-            <span>NOLO CHAVES · PEREIRA, CORDILLERA CENTRAL</span>
-            <span>
-              <a href="https://releven.cc" target="_blank" rel="noreferrer">
-                Casa de Releven
-              </a>{" "}
-              · 2026
-            </span>
+            <span>NOLO CHAVES · PEREIRA, CORDILLERA CENTRAL · 2026</span>
+            <div className="c-footer__guarantor">
+              <a
+                href="https://releven.cc"
+                target="_blank"
+                rel="noreferrer"
+                className="c-footer__badge"
+                aria-label="Sello garante Releven Colectivo Sonoro"
+              >
+                <svg
+                  viewBox="0 0 190 42"
+                  width="126"
+                  height="28"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="1.5"
+                    y="1.5"
+                    width="187"
+                    height="39"
+                    rx="19.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <rect
+                    x="4.5"
+                    y="4.5"
+                    width="181"
+                    height="33"
+                    rx="16.5"
+                    stroke="currentColor"
+                    strokeWidth="0.75"
+                    opacity="0.55"
+                  />
+                  <text
+                    x="95"
+                    y="19"
+                    textAnchor="middle"
+                    fill="currentColor"
+                    fontSize="11"
+                    fontWeight="700"
+                    letterSpacing="3.4"
+                    fontFamily="var(--font-cinzel), serif"
+                  >
+                    RELEVEN
+                  </text>
+                  <text
+                    x="95"
+                    y="31"
+                    textAnchor="middle"
+                    fill="currentColor"
+                    fontSize="6.2"
+                    letterSpacing="2.2"
+                    opacity="0.78"
+                    fontFamily="var(--font-special-elite), monospace"
+                  >
+                    COLECTIVO SONORO
+                  </text>
+                </svg>
+              </a>
+              <span className="c-footer__sep" aria-hidden="true">
+                /
+              </span>
+              <a
+                href="https://urit.services"
+                target="_blank"
+                rel="noreferrer"
+                className="c-footer__urit"
+              >
+                Infraestructura URiT
+              </a>
+            </div>
           </div>
         </div>
       </footer>

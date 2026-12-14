@@ -2,7 +2,7 @@
    NOLO CHAVES — Codice de Brasa & Grimorio del Ciclo del Fuego (KVS V01)
    Paleta KVS V01:
      Carbon #090A07 | Verde Sombra #1D221B | Naranja Oxido #CB5914 |
-     Fuego Vivo #EF640E | Tierra #5C2A0C | Marfil #F3E1C2 | Oliva #393B2D |
+     Fuego Vivo #EF640E | Tierra #5C2A0C | Piedra Ceniza #ECEEF2 | Oliva #393B2D |
      Rubrica Roja #8B320A | Frio Corcel #22B8CF | Oro Phoenix #F59E0B
    ========================================================================== */
 
@@ -12,13 +12,13 @@
   --n-oxide: #cb5914;
   --n-fire: #ef640e;
   --n-earth: #5c2a0c;
-  --n-ivory: #f3e1c2;
+  --n-ivory: #eceef2;
   --n-olive: #393b2d;
   --n-badge: #8b320a;
   --n-cold: #22b8cf;
   --n-night: #0d1624;
   --n-phoenix: #f59e0b;
-  --n-muted: #c8bca8;
+  --n-muted: #94a3b8;
 
   --n-display: var(--font-permanent-marker), Impact, sans-serif;
   --n-ceremonial: var(--font-cinzel), Georgia, serif;
@@ -132,7 +132,7 @@
   padding-inline: var(--n-gutter);
   background: rgba(9, 10, 7, 0.84);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(243, 225, 194, 0.16);
+  border-bottom: 1px solid rgba(236, 238, 242, 0.16);
 }
 
 .c-nav__brand {
@@ -224,7 +224,7 @@
 .c-nav__menu {
   display: none;
   padding: 8px 12px;
-  border: 1px solid rgba(243, 225, 194, 0.28);
+  border: 1px solid rgba(236, 238, 242, 0.28);
   background: transparent;
   color: var(--n-ivory);
   font-family: var(--n-mono);
@@ -248,7 +248,7 @@
 
 .c-drawer a {
   padding: 12px 0;
-  border-bottom: 1px solid rgba(243, 225, 194, 0.14);
+  border-bottom: 1px solid rgba(236, 238, 242, 0.14);
   font-family: var(--n-ceremonial);
   font-size: 0.9375rem;
   letter-spacing: 0.12em;
@@ -294,7 +294,7 @@
 .c-btn--ghost {
   background: rgba(9, 10, 7, 0.65);
   color: var(--n-ivory);
-  border-color: rgba(243, 225, 194, 0.36);
+  border-color: rgba(236, 238, 242, 0.36);
 }
 
 .c-btn--ghost:hover,
@@ -436,7 +436,7 @@
   grid-column: 1 / 6;
   position: relative;
   padding: 12px;
-  border: 1px solid rgba(243, 225, 194, 0.22);
+  border: 1px solid rgba(236, 238, 242, 0.22);
   background: #10120e;
 }
 
@@ -612,7 +612,7 @@
 }
 
 .c-engraving {
-  border: 1px solid rgba(243, 225, 194, 0.24);
+  border: 1px solid rgba(236, 238, 242, 0.24);
   padding: 6px;
   background: rgba(9, 10, 7, 0.72);
 }
@@ -644,7 +644,7 @@
 .c-tracks {
   display: grid;
   gap: 6px;
-  border-top: 1px solid rgba(243, 225, 194, 0.16);
+  border-top: 1px solid rgba(236, 238, 242, 0.16);
   padding-top: 12px;
 }
 
@@ -654,7 +654,7 @@
   align-items: center;
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid rgba(243, 225, 194, 0.2);
+  border: 1px solid rgba(236, 238, 242, 0.2);
   background: rgba(9, 10, 7, 0.55);
   color: var(--n-ivory);
   font-family: var(--n-mono);
@@ -693,7 +693,7 @@
 .c-demo-note {
   font-family: var(--n-mono);
   font-size: 0.6875rem;
-  color: rgba(200, 188, 168, 0.75);
+  color: rgba(148, 163, 184, 0.8);
 }
 
 /* ---------- Altar 3D Folio vs Santuario Expandido ---------- */
@@ -703,7 +703,7 @@
   aspect-ratio: 4 / 3;
   min-height: 310px;
   background: #05080d;
-  border: 1px solid rgba(243, 225, 194, 0.24);
+  border: 1px solid rgba(236, 238, 242, 0.24);
   overflow: hidden;
 }
 
@@ -799,7 +799,7 @@
 .c-altar__seal {
   padding: 5px 10px;
   background: rgba(9, 10, 7, 0.82);
-  border: 1px solid rgba(243, 225, 194, 0.28);
+  border: 1px solid rgba(236, 238, 242, 0.28);
   font-family: var(--n-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.12em;
@@ -824,7 +824,7 @@
   border-left: 2px solid rgba(239, 100, 14, 0.72);
   font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(243, 225, 194, 0.92);
+  color: rgba(236, 238, 242, 0.92);
   animation: altar-feedback-in 240ms ease-out;
 }
 
@@ -869,12 +869,12 @@
   gap: 5px;
   padding: 4px 9px;
   background: rgba(9, 10, 7, 0.82);
-  border: 1px solid rgba(243, 225, 194, 0.24);
+  border: 1px solid rgba(236, 238, 242, 0.24);
   font-family: var(--n-mono);
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(243, 225, 194, 0.82);
+  color: rgba(236, 238, 242, 0.82);
   cursor: pointer;
   transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
 }
@@ -892,7 +892,7 @@
   gap: 8px;
   padding: 6px 10px;
   background: rgba(9, 10, 7, 0.8);
-  border: 1px solid rgba(243, 225, 194, 0.2);
+  border: 1px solid rgba(236, 238, 242, 0.2);
   font-family: var(--n-mono);
   font-size: 0.6875rem;
   color: var(--n-ivory);
@@ -989,14 +989,14 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  border-bottom: 1px solid rgba(243, 225, 194, 0.14);
+  border-bottom: 1px solid rgba(236, 238, 242, 0.14);
 }
 
 .c-inspector__head .c-inspector__title {
   margin: 4px 0 0;
   font-family: var(--n-serif);
   font-size: 1.35rem;
-  color: #f3e1c2;
+  color: #eceef2;
 }
 
 .c-inspector__tabs {
@@ -1005,18 +1005,18 @@
   gap: 6px;
   padding: 10px 18px;
   background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid rgba(243, 225, 194, 0.1);
+  border-bottom: 1px solid rgba(236, 238, 242, 0.1);
 }
 
 .c-inspector__tab {
   padding: 6px 12px;
   background: transparent;
-  border: 1px solid rgba(243, 225, 194, 0.22);
+  border: 1px solid rgba(236, 238, 242, 0.22);
   font-family: var(--n-mono);
   font-size: 0.7rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(243, 225, 194, 0.78);
+  color: rgba(236, 238, 242, 0.78);
   cursor: pointer;
 }
 
@@ -1059,14 +1059,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-top: 1px solid rgba(243, 225, 194, 0.14);
+  border-top: 1px solid rgba(236, 238, 242, 0.14);
 }
 
 .c-inspector__lore {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: rgba(243, 225, 194, 0.88);
+  color: rgba(236, 238, 242, 0.88);
 }
 
 .c-inspector__controls {
@@ -1108,7 +1108,7 @@
   stroke: rgba(203, 89, 20, 0.55);
 }
 
-/* Transicion hacia pergamino marfil #F3E1C2 */
+/* Transicion hacia piedra ceniza #ECEEF2 */
 .c-parchment-edge {
   position: relative;
   z-index: 4;
@@ -1122,7 +1122,7 @@
   height: 60px;
 }
 
-/* ---------- Bestiario y Prensa sobre Pergamino Marfil (#F3E1C2) ---------- */
+/* ---------- Bestiario y Prensa sobre Piedra Ceniza (#ECEEF2) ---------- */
 .c-bestiary {
   position: relative;
   padding-block: clamp(64px, 8vw, 120px);
@@ -1149,7 +1149,7 @@
 }
 
 .c-bestiary .c-lead {
-  color: #3f3528;
+  color: #334155;
 }
 
 .c-bestiary__grid {
@@ -1165,7 +1165,7 @@
   gap: 14px;
   padding: 16px;
   border: 2px solid var(--n-earth);
-  background: #ebd6b2;
+  background: #e2e8f0;
 }
 
 .c-totem img {
@@ -1183,7 +1183,7 @@
 
 .c-totem__meta p {
   font-size: 0.9375rem;
-  color: #3a3024;
+  color: #334155;
   margin-top: 4px;
 }
 
@@ -1205,7 +1205,7 @@
   gap: 8px;
   padding: 10px;
   border: 1px solid rgba(92, 42, 12, 0.35);
-  background: rgba(255, 250, 240, 0.45);
+  background: rgba(248, 250, 252, 0.72);
 }
 
 .c-press-plate img {
@@ -1264,7 +1264,7 @@
 }
 
 .c-route__list {
-  border-top: 1px solid rgba(243, 225, 194, 0.25);
+  border-top: 1px solid rgba(236, 238, 242, 0.25);
 }
 
 .c-route__list li {
@@ -1272,7 +1272,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 16px;
   padding: 16px 0;
-  border-bottom: 1px solid rgba(243, 225, 194, 0.16);
+  border-bottom: 1px solid rgba(236, 238, 242, 0.16);
 }
 
 .c-route__title {
@@ -1352,7 +1352,7 @@
   color: var(--n-ivory);
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: rgba(243, 225, 194, 0.3);
+  text-decoration-color: rgba(236, 238, 242, 0.3);
   margin-bottom: 6px;
 }
 
@@ -1375,6 +1375,42 @@
 .c-footer__base a {
   color: var(--n-ivory);
   text-underline-offset: 4px;
+}
+
+.c-footer__guarantor {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.c-footer__badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--n-ivory);
+  opacity: 0.78;
+  text-decoration: none;
+  transition: opacity 180ms ease, color 180ms ease;
+}
+
+.c-footer__badge:hover {
+  opacity: 1;
+  color: var(--n-fire);
+}
+
+.c-footer__sep {
+  opacity: 0.42;
+}
+
+.c-footer__urit {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--n-muted);
+}
+
+.c-footer__urit:hover {
+  color: var(--n-ivory);
 }
 
 /* ---------- Responsivo Tableta y Movil ---------- */
@@ -1407,6 +1443,82 @@
   .c-footer__top,
   .c-footer__cols {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .c-altar__stage {
+    min-height: 290px;
+  }
+
+  .c-altar__top,
+  .c-altar__bottom {
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  .c-altar__top {
+    top: 8px;
+  }
+
+  .c-altar__bottom {
+    bottom: 8px;
+  }
+
+  .c-altar__top-stack {
+    gap: 4px;
+    max-width: calc(100% - 76px);
+  }
+
+  .c-altar__top-meta {
+    gap: 4px;
+  }
+
+  .c-altar__seal,
+  .c-altar__feedback {
+    padding: 3px 6px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.06em;
+  }
+
+  .c-altar__lore {
+    padding: 4px 6px;
+    font-size: 0.625rem;
+    line-height: 1.28;
+    max-width: 230px;
+  }
+
+  .c-altar__bottom-left {
+    gap: 4px;
+  }
+
+  .c-altar__focus-bar {
+    gap: 4px;
+  }
+
+  .c-altar__focus-pill {
+    padding: 3px 6px;
+    gap: 3px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.06em;
+  }
+
+  .c-altar__hint {
+    padding: 3px 6px;
+    gap: 4px;
+    font-size: 0.5625rem;
+  }
+
+  .c-altar__audio {
+    gap: 4px;
+  }
+
+  .c-altar__top button:not(.c-altar__focus-pill),
+  .c-altar__bottom button:not(.c-altar__focus-pill) {
+    padding: 4px 7px;
+    font-size: 0.5625rem;
+    gap: 4px;
   }
 }
 

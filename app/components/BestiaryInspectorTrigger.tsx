@@ -12,7 +12,7 @@ const BestiaryInspectorModal = dynamic(() => import("./BestiaryInspectorModal"),
 const QUICK_CREATURES: { id: BestiaryCreatureId; label: string }[] = [
   { id: "vulpes", label: "Vulpes" },
   { id: "ciervo", label: "Ciervo" },
-  { id: "buho", label: "Buho" },
+  { id: "buho", label: "Búho" },
   { id: "corcel", label: "Corcel" },
   { id: "phoenix", label: "Phoenix" },
 ];
@@ -22,7 +22,7 @@ export default function BestiaryInspectorTrigger() {
 
   return (
     <>
-      <div className="c-bestiary-3d" aria-label="Inspeccion 3D de criaturas del Bestiario">
+      <div className="c-bestiary-3d" aria-label="Inspección 3D de criaturas del Bestiario">
         <button
           type="button"
           className="c-btn c-btn--ember"

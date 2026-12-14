@@ -989,8 +989,8 @@ export default function RitualScene({
       boostAmount = Math.max(boostAmount, 0.85);
       emitSfx("thunder");
       emitFeedback(
-        "Relampago lunar · La llanura responde al pulso",
-        "La descarga electrica corta la penumbra y aviva el galope del corcel."
+        "Relámpago lunar · La llanura responde al pulso",
+        "La descarga eléctrica corta la penumbra y aviva el galope del corcel."
       );
     };
 
@@ -1012,7 +1012,7 @@ export default function RitualScene({
         emitSfx("thunder");
         emitFeedback(
           "Corcel espoleado · Galope bajo la tormenta lunar",
-          "Pulsa sobre la llanura para invocar relampagos o activa Seguir Corcel."
+          "Pulsa sobre la llanura para invocar relámpagos o activa Seguir Corcel."
         );
       } else {
         bird.updateMatrixWorld(true);
@@ -1057,7 +1057,7 @@ export default function RitualScene({
         controls.autoRotate = !followCam && !prefersReducedMotion;
         emitFeedback(
           followCam
-            ? "Camara de seguimiento · Cabalgando junto al corcel"
+            ? "Cámara de seguimiento · Cabalgando junto al corcel"
             : "Vista libre sobre la llanura lunar"
         );
       } else {
