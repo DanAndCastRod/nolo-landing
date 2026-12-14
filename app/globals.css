@@ -7,7 +7,7 @@
   --color-oxide: #cb5914;
   --color-earth: #5c2a0c;
   --color-fire: #ef640e;
-  --color-ivory: #f3e1c2;
+  --color-ivory: #eceef2;
   --color-olive: #393b2d;
   --color-badge: #8b320a;
   --color-cold: #22b8cf;
@@ -29,19 +29,4 @@
   --font-subtitle: var(--font-cinzel), Georgia, serif;
   --font-label: var(--font-special-elite), "Courier New", monospace;
   --font-hand: var(--font-sedgwick), cursive;
-}
-
-/* Ecualizador de pista activa en TrilogyCuts */
-@keyframes eq {
-  0%, 100% {
-    transform: scaleY(0.25);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.eq-bar {
-  animation: eq 0.7s ease-in-out infinite;
-  transform-origin: bottom;
 }
